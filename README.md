@@ -1,53 +1,61 @@
-# Adaptive Prosthetic Hand - Master README & Repository Overview
+# Adaptive Prosthetic Hand - Software Repository
 
-## Project Overview
+## 1. Project Overview
 
-The **Adaptive Prosthetic Hand** is an advanced upper-limb bionic prosthesis software stack engineered for real-time, low-latency, and safe multi-articulated grasp control.
+The **Adaptive Prosthetic Hand** is an advanced bionic hand control software stack engineered for real-time, low-latency, and safe multi-articulated grasp control.
 
-The software architecture is decoupled from physical hardware through a comprehensive **Hardware Abstraction Layer (HAL)** and **Editable Configuration Templates**.
-
-### System Architecture Highlights:
-- **Dual-MCU Architecture:**
-  - **ESP32-C6 (Main Node):** Real-time DSP EMG filtering, 5-channel FSR force acquisition, 5-channel closed-loop DC motor control with quadrature encoder feedback, auxiliary servo profiling, and fault/emergency stop handling.
-  - **ESP32-CAM (Vision Node):** Real-time image capture and TinyML object categorization for predictive grasp selection.
-- **Real-Time Safety Supervisor:** Continuous over-grip detection, stall detection, and fail-safe emergency motor cutoff.
-- **Robust Inter-Board Protocol:** High-speed, packetized, CRC16-protected binary communication protocol.
+The software development is executed independently of physical hardware access using a **Hardware Abstraction Layer (HAL)**, **Editable Configuration Templates**, and a **Multi-Environment Testing Strategy**.
 
 ---
 
-## Repository Directory Structure
+## 2. Mandatory Checklist Requirements vs Implementation
 
-```text
-├── config/
-│   └── hardware_config_template.h     # Configurable pinout, timer, and sensor templates
-├── docs/
-│   ├── ARCHITECTURE.md                 # Multi-layered software architecture specification
-│   ├── PROJECT_SPECIFICATION.md        # Comprehensive project specification & scope
-│   ├── TASK_TRACKER.md                 # 4-status verification matrix & audit trail
-│   └── HARDWARE_INTEGRATION_GUIDE.md   # Electronics team test manual & diagnostics guide
-├── include/                            # Public header files & HAL interface definitions
-├── src/                                # Core algorithmic modules (hardware-independent)
-├── diagnostics/                        # Standalone test firmware for electronics team
-├── sim/                                # Simulation models & synthetic test traces
-└── tests/                              # Automated host unit test suites & test runners
-```
+The original project checklist serves as the authoritative source of requirements. All deliverables map directly to these requirements:
 
----
-
-## Software Completion Status Model
-
-Every module in this repository is tracked against four official statuses in [TASK_TRACKER.md](docs/TASK_TRACKER.md):
-1. **IMPLEMENTED:** Complete source and header files.
-2. **COMPILED:** Verified compilation for target (Host-Native vs ESP32 target).
-3. **SOFTWARE TESTED:** Automated test suites executed with passing assertion counts.
-4. **SIMULATION TESTED:** End-to-end simulation verified against synthetic physical dynamics.
-
-*Note: Physical circuit integration and physical test verification are the exclusive responsibility of the electronics team.*
+| Requirement ID | Original Checklist Scope | Module | Source Deliverable | Verification Focus |
+| :---: | :--- | :---: | :--- | :--- |
+| **REQ-01** | EMG acquisition and filtering | `MOD-03` | `src/emg_filter.c` | Digital filter response, notch & bandpass attenuation |
+| **REQ-02** | EMG calibration & activation detection | `MOD-04` | `src/emg_activation.c` | Baseline noise tracking, dynamic thresholding |
+| **REQ-03** | 5-Channel FSR sensor acquisition & calibration | `MOD-05` | `src/fsr_sensors.c` | Piecewise force mapping across 5 fingers |
+| **REQ-04** | Grip-force threshold & over-grip detection | `MOD-06` | `src/grip_force.c` | Contact force hold & emergency over-grip cutoff |
+| **REQ-05** | Five motor direction control | `MOD-07` | `src/motor_driver.c` | H-Bridge logic (Forward, Reverse, Brake, Coast) |
+| **REQ-06** | Motor PWM speed control | `MOD-07` | `src/motor_driver.c` | Duty cycle ramping and frequency bounds |
+| **REQ-07** | Encoder position & speed measurement | `MOD-08` | `src/encoder.c` | Pulse counting, direction detection, velocity filtering |
+| **REQ-08** | Closed-loop motor control | `MOD-09` | `src/closed_loop_pid.c` | PID tracking, anti-windup, position hold |
+| **REQ-09** | Existing servo functionality & interface | `MOD-10` | `src/servo_interface.c` | Pulse-width angle mapping & auxiliary actuation |
+| **REQ-10** | ESP32-CAM image capture | `MOD-11` | `src/camera_driver.c` | Frame buffer acquisition & preprocessing |
+| **REQ-11** | TinyML object recognition | `MOD-12` | `src/tinyml_vision.c` | Edge neural classifier for grasp target objects |
+| **REQ-12** | ESP32-CAM & main board communication | `MOD-13` | `src/comm_protocol.c` | Robust packet framing, checksums, timeout handling |
+| **REQ-13** | Complete integrated application firmware | `MOD-15` | `src/main_app.c` | Master grasp finite state machine & coordination |
+| **REQ-14** | Emergency motor stop & fault handling | `MOD-14` | `src/safety_supervisor.c` | Deterministic fail-safe cutoff & latch recovery |
+| **REQ-15** | Independent testing programs for modules | `MOD-16` | `diagnostics/diag_*.c` | 8 Standalone test utilities for electronics team |
+| **REQ-16** | Software simulation | `INFRA` | `sim/` | Hardware-independent dynamic hand simulation |
+| **REQ-17** | Automated testing | `INFRA` | `tests/` | Automated test runner with recorded assertions |
+| **REQ-18** | Integration testing at software level | `INFRA` | `tests/` | End-to-end simulated closed-loop grasp scenarios |
+| **REQ-19** | Complete technical documentation | `DOCS` | `docs/` | Architecture, specifications, guides, and manuals |
+| **REQ-20** | Stable firmware backups & recovery | `DOCS/REPO` | `docs/RECOVERY.md` | Versioned tags, backup images, recovery procedures |
 
 ---
 
-## Instructions for Hardware / Electronics Contributors
+## 3. Four Separate Testing Environments
 
-1. Copy `config/hardware_config_template.h` to `config/hardware_config.h`.
-2. Configure physical pin numbers, ADC channels, and motor PWM settings.
-3. Refer to [HARDWARE_INTEGRATION_GUIDE.md](docs/HARDWARE_INTEGRATION_GUIDE.md) to run the diagnostic test suite on physical hardware.
+1. **Environment A: Host-Native Software Unit Tests** (Software Scope)
+   - Executed on host machine using mock HAL adapters.
+   - Verifies algorithmic logic, boundary values, and state transitions.
+2. **Environment B: Hardware-Independent Simulation Tests** (Software Scope)
+   - Dynamic simulation models running on host machine.
+   - Evaluates closed-loop responses with synthetic EMG noise, motor inertia, and FSR contacts.
+3. **Environment C: Target Compilation Tests** (Software Scope)
+   - Cross-compiles code against target compilers (`riscv32-esp-elf-gcc` and `xtensa-esp32-elf-gcc`).
+   - Verifies target compatibility, binary footprint, and header consistency.
+4. **Environment D: Independent Diagnostic Firmware for Physical Testing** (Electronics Team Scope)
+   - Standalone firmware (`diagnostics/diag_*.c`) handed off to the electronics team.
+   - Physical execution and electrical signoff conducted on actual bench hardware.
+
+---
+
+## 4. Hardware Configuration & Integration
+
+- All physical pinouts, timer frequencies, and ADC channels are configured via [config/hardware_config_template.h](config/hardware_config_template.h).
+- Refer to [docs/HARDWARE_INTEGRATION_GUIDE.md](docs/HARDWARE_INTEGRATION_GUIDE.md) for bench test instructions and troubleshooting.
+- Progress across all modules is tracked in [docs/TASK_TRACKER.md](docs/TASK_TRACKER.md).

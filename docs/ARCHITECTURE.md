@@ -1,123 +1,155 @@
 # Adaptive Prosthetic Hand - Software Architecture Specification
 
-**Document Version:** 1.0.0  
-**Target:** ESP32-C6 (Main Controller) & ESP32-CAM (Vision Processor)  
+**Document Version:** 1.1.0  
+**Status:** Pre-Implementation Baseline  
 **Date:** 2026-11-25  
 
 ---
 
-## 1. Layered Architectural Model
+## 1. Architectural Scope & Assumptions
 
-The software is structured in five decoupled layers to ensure hardware independence, modularity, and testability:
+### 1.1. Confirmed Hardware vs. Proposed Architecture
+- **Confirmed Subsystem Requirements:**
+  - 1x ESP32-CAM vision node with camera sensor.
+  - 5x Independent DC motor actuation channels.
+  - 5x Tactile Force Sensing Resistors (FSRs) at fingertips.
+  - 5x Position/speed encoders coupled to motor drive shafts.
+  - 1x Myoelectric sensor input channel (EMG) for user intent detection.
+  - 1x Auxiliary servo interface (for thumb opposition or wrist adjustment).
+  - 1x Inter-board communication link.
+  - 1x Emergency stop and fault handling mechanism.
+- **Proposed (Unconfirmed) Architectural Allocations:**
+  - **Main Controller Model:** Proposed as **ESP32-C6** based on wireless/RISC-V capabilities and directive references, but treated as an unconfirmed hardware allocation. The software is architected to run on any ESP32 variant (e.g. ESP32-S3 or standard ESP32) without core logic changes.
+  - **Physical Pinout & Timers:** Completely unconfirmed. Handled entirely via `config/hardware_config_template.h`.
+  - **Motor Driver Architecture:** Proposed as dual H-bridge (IN1/IN2 directional inputs + PWM speed enable).
+  - **Inter-Board Bus:** Proposed as high-speed asynchronous serial UART.
+
+---
+
+## 2. Hardware Abstraction Layer (HAL) Architecture
+
+To guarantee complete independence from physical circuits while enabling rigorous testing, every peripheral interface adheres to a dual-adapter pattern:
+
+```text
+                        +---------------------------------------------+
+                        |           CORE ALGORITHM MODULE             |
+                        | (EMG Filter, Closed-Loop PID, FSR Monitor)  |
+                        +---------------------------------------------+
+                                               |
+                                               v
+                        +---------------------------------------------+
+                        |          HARDWARE ABSTRACTION API           |
+                        |      (Function Pointer Interface Table)     |
+                        +----------------------+----------------------+
+                                               |
+                     +-------------------------+-------------------------+
+                     |                                                   |
+                     v                                                   v
++------------------------------------------+    +------------------------------------------+
+|          REAL HARDWARE ADAPTER           |    |          SIMULATED / MOCK ADAPTER        |
+|  - ESP-IDF / Arduino Peripheral Calls    |    |  - Host-native software execution        |
+|  - Configured via hardware_config.h      |    |  - Synthetic signal trace injection      |
+|  - Real ADC channels, GPIOs, PCNT, PWM   |    |  - Physics-based dynamic models          |
+|  - Executed on Physical Target Boards    |    |  - Call tracking and assertion testing   |
++------------------------------------------+    +------------------------------------------+
+```
+
+### Detailed Subsystem Adapters
+
+1. **EMG Interface (`hal_emg_interface_t`):**
+   - *Real Adapter:* ESP32 ADC peripheral continuous sampling.
+   - *Simulated Adapter:* Injects synthetic EMG waveforms (baseline resting noise, 50 Hz powerline hum, burst contraction envelopes).
+2. **FSR Interface (`hal_fsr_interface_t`):**
+   - *Real Adapter:* 5-channel ADC reads mapped to physical pins.
+   - *Simulated Adapter:* Generates force ramp profiles, contact impacts, and over-grip test cases.
+3. **Motor Driver Interface (`hal_motor_interface_t`):**
+   - *Real Adapter:* Directional GPIO control (IN1, IN2) + LEDC PWM timer output.
+   - *Simulated Adapter:* Virtual motor load model computing virtual velocity, angular displacement, and stall conditions.
+4. **Encoder Interface (`hal_encoder_interface_t`):**
+   - *Real Adapter:* Hardware pulse counters / GPIO edge interrupts.
+   - *Simulated Adapter:* Generates quadrature pulses driven by simulated motor shaft velocity.
+5. **Servo Interface (`hal_servo_interface_t`):**
+   - *Real Adapter:* 50 Hz PWM pulse generation (500 µs – 2500 µs).
+   - *Simulated Adapter:* Virtual servo angle follower.
+6. **Camera Interface (`hal_camera_interface_t`):**
+   - *Real Adapter:* ESP32-CAM OV2640 frame buffer capture.
+   - *Simulated Adapter:* Provides static or synthesized image frames for TinyML evaluation.
+7. **Inter-Board Communication Interface (`hal_comm_interface_t`):**
+   - *Real Adapter:* Hardware UART ring-buffered stream.
+   - *Simulated Adapter:* In-memory loopback FIFO queue for deterministic protocol unit tests.
+
+---
+
+## 3. Layered Software Architecture
+
+```
++-----------------------------------------------------------------------------------------+
+| LAYER 4: INTEGRATED APPLICATION & SAFETY SUPERVISOR                                     |
+| - Master Grasp Finite State Machine (IDLE, SENSING, POSITIONING, GRIPPING, HOLD, FAULT) |
+| - Grasp Coordination Matrix (Vision Category -> Target Finger Angles)                   |
+| - Emergency Stop Controller & Hardware Fault Monitor                                    |
++-----------------------------------------------------------------------------------------+
+| LAYER 3: CORE ALGORITHMIC MODULES (Hardware Independent)                                |
+| - EMG DSP Filter & Envelope Extractor                                                   |
+| - EMG Muscle Activation & Threshold Detector                                            |
+| - 5-Channel FSR Calibration & Force Threshold Monitor                                  |
+| - Multi-Axis Closed-Loop PID Position / Velocity Controller                             |
+| - TinyML Object Recognition / Grasp Classifier Engine                                   |
+| - Inter-Board Communication Protocol Engine                                             |
++-----------------------------------------------------------------------------------------+
+| LAYER 2: HARDWARE ABSTRACTION LAYER (HAL)                                               |
+| - Function pointer dispatch tables for all peripherals                                  |
+| - Clear configuration templates (hardware_config_template.h)                            |
++-----------------------------------------------------------------------------------------+
+| LAYER 1: EXECUTION ADAPTERS                                                             |
+| - Real Adapters (ESP32-C6 / ESP32-CAM target drivers)                                   |
+| - Mock / Simulated Adapters (Host-native testing & dynamic simulation)                   |
++-----------------------------------------------------------------------------------------+
+```
+
+---
+
+## 4. Separation of Testing Environments
 
 ```
 +---------------------------------------------------------------------------------------+
-|  LAYER 5: SIMULATION & AUTOMATED TEST HARNESS                                         |
-|  - Host Test Runners (Unity/CTest/Python Runners)                                     |
-|  - Synthetic EMG/FSR Profile Generators                                               |
-|  - Motor & Load Physics Simulator (Back-EMF, friction, stall dynamics)                |
+|                               SOFTWARE VERIFICATION SCOPE                             |
+|                                                                                       |
+|  [Environment A: Software Unit Tests]                                                 |
+|  - Host-native unit test suites                                                       |
+|  - Tests pure algorithm logic, boundaries, state transitions                          |
+|  - Uses mock HAL adapters; 100% deterministic                                         |
+|                                                                                       |
+|  [Environment B: Simulation Tests]                                                    |
+|  - Host-native dynamic simulation harness                                             |
+|  - Simulates physical hand dynamics (EMG bursts, FSR contact, motor stall)            |
+|  - Validates closed-loop feedback stability and timing                                |
+|                                                                                       |
+|  [Environment C: Target Compilation Tests]                                            |
+|  - Cross-compiles code against target compilers (riscv32-esp-elf-gcc, xtensa-gcc)     |
+|  - Verifies zero compilation errors, memory layout, and compiler compatibility        |
 +---------------------------------------------------------------------------------------+
-|  LAYER 4: HARDWARE DIAGNOSTICS & BENCH UTILITIES                                      |
-|  - Standalone EMG Diagnostic Utility         - Standalone 5-Channel FSR Diagnostic    |
-|  - Standalone 5-Motor Calibration Utility     - Standalone Encoder Verification Tool   |
-|  - Standalone Servo Benchmark Utility        - Standalone Camera & TinyML Tester      |
-|  - Inter-Board Communication Diagnostic      - E-Stop & Fault Injection Harness       |
+                                           |
+                                           | Firmware & Test Procedures Delivered
+                                           v
 +---------------------------------------------------------------------------------------+
-|  LAYER 3: APPLICATION & SYSTEM COORDINATION LAYER                                     |
-|  - Central Finite State Machine (Idle, Calibrating, VisionGrasp, ActiveGrip, Fault)   |
-|  - Grasp Trajectory Planner & Finger Coordination Matrix                              |
-|  - Supervisory Safety Monitor & Emergency Stop Controller                             |
-+---------------------------------------------------------------------------------------+
-|  LAYER 2: CORE PROCESSING & CONTROL ALGORITHMS (Hardware Independent)                 |
-|  - EMG DSP Engine (Biquad Notch, Bandpass, Rectified Moving RMS, Fatigue Index)       |
-|  - EMG Activation & Gesture Classifier (Thresholding, state hold, false-trigger reject)|
-|  - 5-Channel FSR Calibration & Force Estimator                                        |
-|  - Closed-Loop Multi-Axis PID Position & Velocity Controller                          |
-|  - Over-Grip, Slip Detection & Force Limiter                                          |
-|  - TinyML Grasp Categorization Engine (Quantized TFLite Micro Pipeline)               |
-|  - Inter-Board Binary Frame Protocol (Sync, Packet Type, Payload, CRC16)              |
-+---------------------------------------------------------------------------------------+
-|  LAYER 1: HARDWARE ABSTRACTION LAYER (HAL) & CONFIGURATION TEMPLATES                  |
-|  - GPIO Driver Interface (Direction, Read, Write, Interrupt Configuration)            |
-|  - ADC Driver Interface (Multi-channel sampled voltage readout, DMA support)           |
-|  - PWM Driver Interface (Frequency, Resolution, Duty Cycle ramp)                      |
-|  - Encoder Counter Interface (Hardware pulse counter / Quadrature PCNT)               |
-|  - UART / Serial Driver Interface (Ring-buffered asynchronous send/receive)           |
-|  - Camera Interface (Frame grab, resolution, format configuration)                    |
-|  - MOCK HAL IMPLEMENTATIONS (For desktop testing and simulation harness)              |
+|                            ELECTRONICS TEAM VALIDATION SCOPE                          |
+|                                                                                       |
+|  [Environment D: Physical Hardware Diagnostics]                                       |
+|  - 8 Standalone diagnostic programs (diag_*) flashed to physical ESP32 boards         |
+|  - Electronics team executes bench tests on actual circuits & sensors                 |
+|  - Results recorded by electronics team on physical test benches                      |
 +---------------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 2. Distributed Architecture: Dual-MCU Topology
+## 5. Technical Enhancements vs. Mandatory Scope
 
-The system uses two dedicated microcontrollers communicating over an isolated serial bus:
-
-```
-                     +----------------------------------+
-                     |         ESP32-CAM NODE           |
-                     |  - OV2640 / Camera Sensor        |
-                     |  - Frame Capture & Downsampling  |
-                     |  - TinyML Object Classification  |
-                     |  - Grasp Suggestion Pipeline     |
-                     +-----------------+----------------+
-                                       |
-                                       | High-Speed UART (Packetized Protocol)
-                                       | Frame: [SYNC:0xAA55][LEN][TYPE][PAYLOAD][CRC16]
-                                       v
-+-------------------------------------------------------------------------------+
-|                             ESP32-C6 MAIN NODE                                |
-|                                                                               |
-|  [EMG Input]  --> [DSP Filter] --> [Activation Detection]                     |
-|                                            |                                  |
-|  [Vision Grasp Suggestion] ----------------+                                  |
-|                                            v                                  |
-|                              [Master State Machine]                           |
-|                                            |                                  |
-|                      +---------------------+---------------------+            |
-|                      v                                           v            |
-|        [Closed-Loop PID Controllers]                    [Safety Supervisor]   |
-|         - Channel 0: Thumb Motor                         - Over-Grip Monitor  |
-|         - Channel 1: Index Motor                         - Stall Detector     |
-|         - Channel 2: Middle Motor                        - Timeout Failsafe   |
-|         - Channel 3: Ring Motor                          - Emergency Stop     |
-|         - Channel 4: Pinky Motor                         - Hardware Cutoff    |
-|         - Channel 5: Auxiliary Servo                                          |
-|                      ^                                           |            |
-|                      |                                           |            |
-|  [Feedback Sensors] -+                                           |            |
-|  - 5x Incremental Encoders                                       |            |
-|  - 5x FSR Force Resistors                                        |            |
-|                                                                  v            |
-|                                                       [Motor Driver Hardware] |
-+-------------------------------------------------------------------------------+
-```
-
----
-
-## 3. Data Flow & Latency Budget
-
-| Pipeline Stage | Target Frequency | Max Latency | Determinism Requirement |
-| :--- | :--- | :--- | :--- |
-| **EMG Sampling & Filtering** | 1000 Hz (1 ms) | < 2 ms | Hard Real-Time (Timer Interrupt / DMA) |
-| **FSR Force Sampling** | 200 Hz (5 ms) | < 10 ms | Deterministic Real-Time |
-| **Encoder Position Tracking** | Interrupt / Hardware PCNT | < 0.5 ms | Hardware-Assisted Counting |
-| **Motor PID Control Loop** | 100 Hz (10 ms) | < 5 ms | Real-Time Periodic Task |
-| **Emergency Stop Supervision** | 500 Hz (2 ms) | < 4 ms | Critical Priority Preemptive |
-| **TinyML Vision Inference** | 5 Hz (200 ms) | < 250 ms | Asynchronous Background Worker |
-| **Inter-Board Frame Protocol** | 50 Hz (20 ms) | < 15 ms | Packet Checksummed Streaming |
-
----
-
-## 4. Hardware Abstraction Layer (HAL) Contract
-
-Every hardware component interacts exclusively through C function pointer tables (`hal_*.h`):
-1. **`hal_gpio_t`**: `set_level()`, `get_level()`, `attach_interrupt()`, `detach_interrupt()`
-2. **`hal_adc_t`**: `read_raw()`, `read_voltage_mv()`, `calibrate()`
-3. **`hal_pwm_t`**: `set_duty()`, `set_frequency()`, `stop()`
-4. **`hal_encoder_t`**: `get_count()`, `reset_count()`, `get_velocity()`
-5. **`hal_uart_t`**: `send_bytes()`, `read_bytes()`, `available()`, `flush()`
-6. **`hal_camera_t`**: `init()`, `capture_frame()`, `release_frame()`
-
-For software testing and simulation, a complete **`mock_hal`** suite intercepts these calls, validating inputs, simulating hardware responses (e.g. motor spin-up generating encoder ticks, synthetic EMG waveforms, simulated finger pressure increasing FSR readings), and logging operations.
+To preserve strict requirements traceability:
+- **Mandatory Requirements:** The 20 items defined in the project specification and checklist.
+- **Proposed Enhancements:**
+  1. *FSR Slip Detection:* Proposed extension using differential pressure analysis ($dF/dt$). Implemented as an optional algorithmic layer on top of mandatory grip-force thresholding.
+  2. *Motor Trajectory Profiling:* Proposed smooth S-curve velocity limiter. Implemented as a pluggable pre-filter to mandatory PID position control.
+  3. *Inter-Board CRC16 Verification:* Proposed frame error checking. If hardware UART is noisy, ensures corrupt packets are rejected.
+  4. *Multi-Stage Biquad Filter:* Proposed digital filter implementation for 50/60 Hz notch and 20-450 Hz bandpass filtering.

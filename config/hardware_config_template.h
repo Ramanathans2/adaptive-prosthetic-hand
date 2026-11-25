@@ -1,9 +1,9 @@
 /**
  * @file hardware_config_template.h
- * @brief Editable Hardware Configuration Template for Adaptive Prosthetic Hand
+ * @brief Configurable Hardware Template for Adaptive Prosthetic Hand
  * 
  * ==============================================================================
- * IMPORTANT NOTICE FOR ELECTRONICS / HARDWARE TEAM:
+ * NOTICE FOR ELECTRONICS / HARDWARE TEAM:
  * ==============================================================================
  * This header is a configurable template. The software development team does NOT
  * have access to the physical circuit design or assembled hardware.
@@ -12,7 +12,10 @@
  * Instead, copy this file to 'hardware_config.h' and fill in your confirmed
  * GPIO assignments, ADC channels, timer allocations, and electrical thresholds.
  * 
- * All values below are placeholder defaults for compilation and simulation.
+ * NOTE ON HARDWARE ALLOCATION:
+ * - Vision Board: ESP32-CAM (Confirmed)
+ * - Main Controller Board: ESP32-C6 (Proposed, pending electronics confirmation)
+ * - All pin numbers below are PLACEHOLDER VALUES for compilation and simulation.
  * ==============================================================================
  */
 
@@ -27,31 +30,25 @@ extern "C" {
 #include <stdbool.h>
 
 /* ============================================================================
- * 1. TARGET MICROCONTROLLER IDENTIFIERS
+ * 1. TARGET MICROCONTROLLER IDENTIFIERS (PROPOSED ALLOCATION)
  * ============================================================================ */
-#define TARGET_MCU_ESP32_C6   1
-#define TARGET_MCU_ESP32_CAM  2
+#define TARGET_MCU_ESP32_C6   1  /* Proposed Main Controller */
+#define TARGET_MCU_ESP32_CAM  2  /* Confirmed Vision Node */
 
 /* ============================================================================
- * 2. EMG SENSOR HARDWARE CONFIGURATION (ESP32-C6)
+ * 2. EMG SENSOR HARDWARE CONFIGURATION
  * ============================================================================ */
 /** @brief GPIO pin assigned to the analog EMG sensor output */
 #define CONF_EMG_ADC_PIN                    0   /* PLACEHOLDER: Assign confirmed ADC pin */
-/** @brief ADC Resolution in bits (typically 12-bit = 4096 counts on ESP32-C6) */
+/** @brief ADC Resolution in bits (typically 12-bit = 4096 counts on ESP32) */
 #define CONF_EMG_ADC_RESOLUTION_BITS        12
 /** @brief Full scale reference voltage in millivolts */
 #define CONF_EMG_ADC_VREF_MV                3300
 /** @brief Sampling frequency in Hertz for EMG signal processing */
 #define CONF_EMG_SAMPLING_FREQ_HZ           1000
-/** @brief Mains interference notch frequency (50 Hz or 60 Hz) */
-#define CONF_EMG_NOTCH_FREQ_HZ              50
-/** @brief Muscle activation bandpass low cutoff in Hertz */
-#define CONF_EMG_BANDPASS_LOW_HZ            20
-/** @brief Muscle activation bandpass high cutoff in Hertz */
-#define CONF_EMG_BANDPASS_HIGH_HZ           450
 
 /* ============================================================================
- * 3. 5-CHANNEL FSR SENSOR HARDWARE CONFIGURATION (ESP32-C6)
+ * 3. 5-CHANNEL FSR SENSOR HARDWARE CONFIGURATION
  * ============================================================================ */
 #define CONF_FSR_CHANNEL_COUNT              5
 #define CONF_FSR_INDEX_THUMB                0
@@ -73,7 +70,7 @@ extern "C" {
 #define CONF_FSR_DIVIDER_RESISTOR_OHM       10000
 
 /* ============================================================================
- * 4. 5-MOTOR DIRECTION & PWM CONFIGURATION (ESP32-C6)
+ * 4. 5-MOTOR DIRECTION & PWM CONFIGURATION
  * ============================================================================ */
 #define CONF_MOTOR_COUNT                    5
 #define CONF_MOTOR_INDEX_THUMB              0
@@ -109,7 +106,7 @@ extern "C" {
 #define CONF_MOTOR_PWM_RESOLUTION_BITS      8
 
 /* ============================================================================
- * 5. 5-CHANNEL ENCODER INPUT CONFIGURATION (ESP32-C6)
+ * 5. 5-CHANNEL ENCODER INPUT CONFIGURATION
  * ============================================================================ */
 #define CONF_ENCODER_COUNT                  5
 
@@ -128,11 +125,8 @@ extern "C" {
 #define CONF_ENCODER_4_A_PIN                29  /* PLACEHOLDER */
 #define CONF_ENCODER_4_B_PIN                30  /* PLACEHOLDER */
 
-/** @brief Encoder ticks per full finger extension/flexion stroke */
-#define CONF_ENCODER_DEFAULT_MAX_STROKE_TICKS 1000
-
 /* ============================================================================
- * 6. AUXILIARY SERVO CONFIGURATION (ESP32-C6)
+ * 6. AUXILIARY SERVO CONFIGURATION
  * ============================================================================ */
 #define CONF_SERVO_PIN                      31  /* PLACEHOLDER */
 #define CONF_SERVO_PWM_FREQ_HZ              50
@@ -140,7 +134,7 @@ extern "C" {
 #define CONF_SERVO_MAX_PULSE_US             2500
 
 /* ============================================================================
- * 7. INTER-BOARD SERIAL COMMUNICATION (ESP32-C6 <-> ESP32-CAM)
+ * 7. INTER-BOARD SERIAL COMMUNICATION
  * ============================================================================ */
 #define CONF_COMM_UART_NUM                  1
 #define CONF_COMM_C6_TX_PIN                 32  /* PLACEHOLDER */
@@ -149,7 +143,7 @@ extern "C" {
 #define CONF_COMM_TIMEOUT_MS                100
 
 /* ============================================================================
- * 8. EMERGENCY MOTOR STOP & SAFETY HARDWARE (ESP32-C6)
+ * 8. EMERGENCY MOTOR STOP & SAFETY HARDWARE
  * ============================================================================ */
 /** @brief Dedicated hardware E-Stop input pin (active low / pull-up recommended) */
 #define CONF_ESTOP_PIN                      34  /* PLACEHOLDER */
@@ -157,9 +151,9 @@ extern "C" {
 #define CONF_MOTOR_POWER_ENABLE_PIN         35  /* PLACEHOLDER */
 
 /* ============================================================================
- * 9. ESP32-CAM CAMERA PIN CONFIGURATION (ESP32-CAM NODE)
+ * 9. ESP32-CAM CAMERA PIN CONFIGURATION (CONFIRMED CAMERA NODE)
  * ============================================================================ */
-/* Standard AI-Thinker ESP32-CAM pin assignments - to be confirmed */
+/* Standard AI-Thinker ESP32-CAM pin assignments - to be confirmed with physical board */
 #define CONF_CAM_PIN_PWDN                   32
 #define CONF_CAM_PIN_RESET                  -1
 #define CONF_CAM_PIN_XCLK                   0
