@@ -1,8 +1,9 @@
 # Adaptive Prosthetic Hand - Software Project Specification
 
-**Document Version:** 1.1.0  
+**Document Version:** 1.2.0  
 **Status:** Approved Foundation / Active Development Directive  
 **Date:** 2026-11-25  
+**Primary Hardware Reference:** `Smart_Adaptive_Prosthetic_Hand_Complete_Project_Report.docx`  
 
 ---
 
@@ -14,108 +15,101 @@ The software deliverable is an independent, modular, compiled, software-tested, 
 
 ---
 
-## 2. Traceability: Original Checklist Requirements vs Implementation
+## 2. Hardware Inventory & Component Traceability
 
-The original project checklist is the **authoritative source of mandatory requirements**. All software development maps directly to these requirements. Proposed technical enhancements (e.g. slip detection, trajectory profiling, CRC16 framing) are explicitly classified as proposed enhancements and are not assumed to be mandatory unless confirmed.
+Every hardware-dependent software module corresponds directly to a verified component from the engineering report:
 
-| Req ID | Original Checklist Requirement | Implementation Module | Source Deliverable | Testing & Simulation Strategy | Status |
-| :--- | :--- | :--- | :--- | :--- | :---: |
-| **REQ-01** | **EMG acquisition and filtering** | `MOD-03` | `emg_filter.c/.h` | Unit tests with synthetic raw EMG; simulation with 50Hz mains + noise traces | Pending |
-| **REQ-02** | **EMG calibration and muscle activation detection** | `MOD-04` | `emg_activation.c/.h` | Unit tests for baseline noise learning & thresholding; simulated contraction events | Pending |
-| **REQ-03** | **Five FSR sensor acquisition and calibration** | `MOD-05` | `fsr_sensors.c/.h` | Unit tests for 5-channel ADC conversion; simulated contact force ramps | Pending |
-| **REQ-04** | **Grip-force threshold and over-grip detection** | `MOD-06` | `grip_force.c/.h` | Unit tests for contact threshold & over-grip limit; simulated excessive force cutoff | Pending |
-| **REQ-05** | **Five motor direction control** | `MOD-07` | `motor_driver.c/.h` | Unit tests for H-bridge direction states (FWD/REV/BRAKE/COAST); mock verification | Pending |
-| **REQ-06** | **Motor PWM speed control** | `MOD-07` | `motor_driver.c/.h` | Unit tests for duty-cycle ramps, frequency limits; simulated speed transitions | Pending |
-| **REQ-07** | **Encoder position and speed measurement** | `MOD-08` | `encoder.c/.h` | Unit tests for pulse/tick accumulation; simulated quadrature pulse generator | Pending |
-| **REQ-08** | **Closed-loop motor control** | `MOD-09` | `closed_loop_pid.c/.h`| Unit tests for PID error response & anti-windup; simulated motor load physics | Pending |
-| **REQ-09** | **Existing servo functionality and its integration interface** | `MOD-10` | `servo_interface.c/.h`| Unit tests for pulse-width timing & angle mapping; mock pulse verification | Pending |
-| **REQ-10** | **ESP32-CAM image capture** | `MOD-11` | `camera_driver.c/.h` | Unit tests for buffer management; simulated synthetic frame feeder | Pending |
-| **REQ-11** | **TinyML object recognition** | `MOD-12` | `tinyml_vision.c/.h` | Unit tests for inference tensor parsing; simulated test image evaluation | Pending |
-| **REQ-12** | **ESP32-CAM and main board communication** | `MOD-13` | `comm_protocol.c/.h` | Unit tests for framing, checksum & parsing; simulated packet loss/corruption | Pending |
-| **REQ-13** | **Complete integrated application firmware** | `MOD-15` | `main_app.c/.h` | Multi-module state machine integration tests; simulated end-to-end grasp lifecycle | Pending |
-| **REQ-14** | **Emergency motor stop and fault handling** | `MOD-14` | `safety_supervisor.c/.h`| Unit tests for high-priority E-Stop latching; simulated fault injections | Pending |
-| **REQ-15** | **Independent testing programs for all applicable modules** | `MOD-16` | `diagnostics/diag_*` | Standalone hardware test utilities prepared for electronics team bench validation | Pending |
-| **REQ-16** | **Software simulation** | Infrastructure | `sim/` | Hardware-independent simulation environment with synthetic sensor traces & dynamics | Pending |
-| **REQ-17** | **Automated testing** | Infrastructure | `tests/` | Automated host-native test suites with recorded assertion passes and test runners | Pending |
-| **REQ-18** | **Integration testing at software level** | Infrastructure | `tests/test_integration`| Simulated closed-loop grasp coordination tests linking vision, EMG, motors, and FSRs | Pending |
-| **REQ-19** | **Complete technical documentation** | Documentation | `docs/` | Architecture, specification, hardware integration guide, troubleshooting manual | Active |
-| **REQ-20** | **Stable firmware backups and recovery instructions** | Documentation/Repo| `docs/RECOVERY.md` | Versioned baseline tags, recovery procedures, and flashing instructions | Pending |
-
-### Proposed Technical Enhancements (Subject to Review / Not Mandatory)
-- *Proposed Enhancement E-1 (Slip Detection):* Monitoring rate of change ($dF/dt$) on FSRs to detect impending object slip.
-- *Proposed Enhancement E-2 (Smooth Trajectory Profiling):* S-curve acceleration limiter for motor closed-loop position transitions.
-- *Proposed Enhancement E-3 (Biquad Notch Filter Topology):* Specific 2nd-order IIR biquad realization for 50/60 Hz powerline interference.
-- *Proposed Enhancement E-4 (CRC16 Frame Checksum):* CCITT-CRC16 packet verification across inter-board serial link.
+| Hardware Component | Reported Spec & Topology | Corresponding Software Module | Scope & Responsibility |
+| :--- | :--- | :--- | :--- |
+| **NPG Lite ESP32-C6** | Main controller board; RISC-V MCU; onboard EMG frontend | `MOD-01`, `MOD-02`, `MOD-15`, `MOD-16` | System coordination, HAL dispatch, master FSM, diagnostics |
+| **EMG Electrode Interface** | 6 electrode inputs + 1 reference input on NPG Lite | `MOD-03`, `MOD-04` | EMG acquisition, digital filtering, baseline calibration, activation detection |
+| **5x FSR Sensors & 10k Resistors** | 5 fingertip force dividers ($3.3\text{V} \rightarrow \text{FSR} \rightarrow \text{V}_{sig} \rightarrow 10\text{k}\Omega \rightarrow \text{GND}$) | `MOD-05`, `MOD-06` | Unified 5-channel FSR acquisition, calibration, grip-force & over-grip monitoring |
+| **ADS1115 ADC Module** | 4-channel 16-bit I2C ADC (channels A0–A3) | `MOD-05` (Sub-driver A) | I2C acquisition for 4 FSR channels (Thumb, Index, Middle, Ring) |
+| **NPG Lite Direct ADC** | 1 verified free analog input on ESP32-C6 | `MOD-05` (Sub-driver B) | Direct ADC acquisition for 5th FSR channel (Pinky) |
+| **3x L293D Motor Drivers** | 3 dual H-bridge ICs (5 channels used, 1 unused); $V_S = 12\text{V}$, $V_{SS} = 5\text{V}$ | `MOD-07` | Direction logic (IN1/IN2) and PWM speed control across 5 motors |
+| **5x N20 Geared DC Motors** | Actuators for 5 fingers; terminals M+ and M- | `MOD-07`, `MOD-09` | Direction control, PWM speed regulation, closed-loop PID positioning |
+| **5x Quadrature Encoders** | 10 digital feedback lines (EN1 & EN2 per motor) | `MOD-08`, `MOD-09` | Tick accumulation, velocity calculation, position feedback |
+| **MG90S Servo** | 5V analog servo (50 Hz PWM); existing angle control completed | `MOD-10` | Integration interface preserving completed angle control functionality |
+| **ESP32-CAM (OV2640)** | Vision node; image sensor; onboard flash/RAM | `MOD-11`, `MOD-12` | Frame capture, buffer management, TinyML grasp classification |
+| **Inter-Board UART** | Asynchronous serial link between ESP32-CAM and NPG Lite | `MOD-13` | Packetized protocol, frame sync, checksum validation, timeout handling |
+| **Power & Battery System** | 6x 18650 cells, 2 buck converters (5V and 3.3V rails) | `MOD-14` | Battery voltage monitoring, brownout safety, emergency motor cutoff |
 
 ---
 
-## 3. Hardware Architecture: Confirmed vs. Unconfirmed Decisions
+## 3. Requirements Traceability Matrix
 
-### 3.1. Confirmed Hardware Decisions
-1. **Vision Node:** ESP32-CAM board equipped with camera module (OV2640).
-2. **Motor Actuation:** Five independent DC actuator channels representing five fingers.
-3. **Tactile Feedback:** Five independent Force Sensing Resistors (FSRs) positioned at fingertips.
-4. **Position Feedback:** Encoders paired with motor actuators for position and speed measurement.
-5. **Myoelectric Input:** EMG sensor input channel(s) providing muscle activation signals.
-6. **Auxiliary Actuator:** Auxiliary servo integration interface (for wrist or thumb opposability).
-7. **Dual-Board Communication:** Inter-board communication link between the camera board and the main controller board.
-8. **Emergency Stop:** Dedicated safety interlock / emergency stop functionality.
+The original project checklist is the **authoritative source of mandatory requirements**:
 
-### 3.2. Unconfirmed Decisions & Assumptions (Proposed Architecture)
-1. **Main Controller Board Selection:** The original directive references ESP32-C6 in the communication item ("ESP32-CAM and ESP32-C6 communication"). However, until circuit schematics and board procurement are finalized by the electronics team, this remains a **proposed allocation**. Alternate ESP32 variants (e.g. ESP32-S3 or ESP32 classic) must be accommodated transparently by the Hardware Abstraction Layer.
-2. **Physical Pinout & GPIO Assignments:** Completely unconfirmed. Zero GPIOs are hardcoded in core software.
-3. **Motor Driver IC Selection:** Specific driver IC (DRV8833, L298N, TB6612, etc.) is unconfirmed. The software models a standard directional H-bridge with PWM enable/inputs.
-4. **FSR Interface Circuitry:** Voltage divider resistor value and op-amp buffer presence are unconfirmed. Piecewise calibration models will allow arbitrary voltage-to-force curves.
-5. **Encoder Physical Signaling:** Single-phase pulse vs dual-phase quadrature is unconfirmed. HAL supports both modes.
-6. **Electrical Operating Parameters:** Battery voltage, nominal motor current limits, and logic level voltages (3.3V vs 5V) are unconfirmed.
+| Req ID | Original Checklist Requirement | Target Module | Source Deliverable | Testing & Simulation Strategy | Status |
+| :---: | :--- | :---: | :--- | :--- | :---: |
+| **REQ-01** | EMG acquisition and filtering | `MOD-03` | `emg_filter.c/.h` | Unit tests with synthetic raw EMG; simulation with 50Hz hum injection | Pending |
+| **REQ-02** | EMG calibration & activation detection | `MOD-04` | `emg_activation.c/.h` | Unit tests for baseline learning; simulated contraction event sequence | Pending |
+| **REQ-03** | Five FSR sensor acquisition & calibration | `MOD-05` | `fsr_sensors.c/.h` | Unit tests for ADS1115 (4ch) + Direct ADC (1ch); simulated load ramps | Pending |
+| **REQ-04** | Grip-force threshold & over-grip detection | `MOD-06` | `grip_force.c/.h` | Unit tests for contact threshold & excessive force cutoff | Pending |
+| **REQ-05** | Five motor direction control | `MOD-07` | `motor_driver.c/.h` | Unit tests for L293D H-bridge states (FWD/REV/BRAKE/COAST) | Pending |
+| **REQ-06** | Motor PWM speed control | `MOD-07` | `motor_driver.c/.h` | Unit tests for PWM duty cycle ramps & frequency limits | Pending |
+| **REQ-07** | Encoder position and speed measurement | `MOD-08` | `encoder.c/.h` | Unit tests for 10-line quadrature pulse tracking & velocity derivation | Pending |
+| **REQ-08** | Closed-loop motor control | `MOD-09` | `closed_loop_pid.c/.h`| Unit tests for PID error response, anti-windup; simulated motor load physics | Pending |
+| **REQ-09** | Existing servo functionality & interface | `MOD-10` | `servo_interface.c/.h`| Unit tests for pulse timing & angle bounds; preserves completed servo logic | Pending |
+| **REQ-10** | ESP32-CAM image capture | `MOD-11` | `camera_driver.c/.h` | Unit tests for frame buffer acquisition; synthetic frame injection | Pending |
+| **REQ-11** | TinyML object recognition | `MOD-12` | `tinyml_vision.c/.h` | Unit tests for quantized neural inference; test image evaluation | Pending |
+| **REQ-12** | ESP32-CAM & main board communication | `MOD-13` | `comm_protocol.c/.h` | Unit tests for framing, checksums, timeout handling; packet loss simulation | Pending |
+| **REQ-13** | Complete integrated application firmware | `MOD-15` | `main_app.c/.h` | Master state machine coordination tests; simulated end-to-end grasp lifecycle | Pending |
+| **REQ-14** | Emergency motor stop & fault handling | `MOD-14` | `safety_supervisor.c/.h`| Unit tests for high-priority E-Stop latching; fault injection simulations | Pending |
+| **REQ-15** | Independent module test programs | `MOD-16` | `diagnostics/diag_*` | Standalone test firmware for electronics team physical validation | Pending |
+| **REQ-16** | Software simulation | `INFRA` | `sim/` | Hardware-independent dynamic hand simulation environment | Pending |
+| **REQ-17** | Automated testing | `INFRA` | `tests/` | Automated test runner with recorded assertion pass rates | Pending |
+| **REQ-18** | Integration testing at software level | `INFRA` | `tests/test_integration`| Simulated closed-loop grasp coordination linking vision, EMG, motors, FSRs | Pending |
+| **REQ-19** | Complete technical documentation | `DOCS` | `docs/` | Architecture, specification, hardware reference, integration guide | Active |
+| **REQ-20** | Backups & recovery instructions | `DOCS/REPO`| `docs/RECOVERY.md` | Tagged stable baselines, backup binaries, recovery flashing manual | Pending |
 
 ---
 
-## 4. Hardware Abstraction Architecture (HAL)
+## 4. Hardware Constraints & Status Classification
 
-The Hardware Abstraction Layer decouples core algorithms from physical hardware. As exemplified by the EMG subsystem:
+### 4.1. Core Architectural Constraints
+1. **ADS1115 4-Channel Limit:** The ADS1115 cannot read five analog sensors. The architecture requires a unified 5-channel software interface that merges:
+   - 4 Channels read from ADS1115 over I2C (Thumb, Index, Middle, Ring).
+   - 1 Channel read from NPG Lite direct on-chip ADC (Pinky).
+2. **Quadrature Encoder Pin Demand:** 5 motors $\times$ 2 channels (`EN1`, `EN2`) = 10 digital inputs. HAL must support hardware pulse counters, interrupt-driven counting, and simulated feedback.
+3. **L293D Channel Allocation & Stall Limits:** 3 ICs provide 6 channels; channel 6 is disabled. L293D continuous rating (~600 mA) requires strict software stall detection to prevent driver burnout under heavy finger grip loads.
+4. **GPIO Resource Constraints:** Total required GPIOs (26–32 pins) exceeds standard ESP32-C6 pin capacity. The configuration template isolates all pin assignments so pin multiplexers (e.g. PCA9685 or external encoder counters) can be introduced without modifying core algorithms.
+5. **Servo Signal Placement:** MG90S signal routing remains unresolved (NPG Lite vs ESP32-CAM). The software interface supports hosting on either board.
+
+### 4.2. Status Categories
+- **Category A (Reported Completed):** Basic servo angle code, physical wiring of 6 cells, buck converters, L293D power rails, EMG electrodes, FSR dividers, and camera mounting.
+- **Category B (Confirmed by Docs):** 5 motors, 5 FSRs, 10 encoder lines, ADS1115 4-channel limit, dual-MCU architecture.
+- **Category C (Provisional Decisions):** GPIO16/17 for UART, GPIO22/23 for I2C, 5th FSR on NPG Lite ADC pin.
+- **Category D (Unresolved):** NPG Lite board schematic/pinout, EMG signal conditioning mode, motor stall current, battery pack topology (3S2P), and servo pin assignment.
+
+---
+
+## 5. Revised 11-Phase Implementation Roadmap
+
+Development proceeds strictly through the following sequence:
 
 ```text
-       Core Algorithm (e.g. EMG Filter & Activation)
-                            |
-                            v
-       Subsystem Interface (e.g. hal_emg_interface_t)
-                            |
-       +--------------------+--------------------+
-       |                                         |
-       v                                         v
-Real ESP32 Hardware Adapter            Simulated / Mock Adapter
-(ESP-IDF ADC / Driver)                 (Host-Native / Synthetic Traces)
+Phase 0: Hardware-Aware Repository Documentation & Hardware Reference
+Phase 1: Hardware Abstraction Layer (HAL) & Simulation Infrastructure
+Phase 2: EMG Acquisition, Filtering, Calibration & Muscle Activation Detection
+Phase 3: Five FSR Acquisition (ADS1115 + Direct ADC), Calibration, Grip Threshold & Over-Grip Detection
+Phase 4: Five Motor Direction Control, PWM, Encoder Feedback & Closed-Loop Control
+Phase 5: MG90S Servo Integration Interface (Preserving Completed Functionality)
+Phase 6: ESP32-CAM OV2640 Image Capture & TinyML Recognition Pipeline
+Phase 7: ESP32-CAM and NPG Lite Inter-Board Communication Protocol
+Phase 8: Emergency Motor Stop, Fault Handling & Safety Supervision
+Phase 9: Complete Integrated Application Firmware
+Phase 10: Software Testing, Simulation Verification, Diagnostics Deliverables & Final Release
 ```
 
-This exact abstraction pattern applies to all subsystems:
-- **EMG:** `emg_hw_interface_t` $\rightarrow$ Real ADC vs. Simulated ADC.
-- **FSR:** `fsr_hw_interface_t` $\rightarrow$ Real 5-Ch ADC vs. Simulated Pressure Model.
-- **Motors:** `motor_hw_interface_t` $\rightarrow$ Real PWM/GPIO vs. Simulated Motor Dynamic Model.
-- **Encoders:** `encoder_hw_interface_t` $\rightarrow$ Real Interrupt/PCNT vs. Simulated Pulse Generator.
-- **Servo:** `servo_hw_interface_t` $\rightarrow$ Real LEDC PWM vs. Simulated Angle Tracker.
-- **Camera:** `camera_hw_interface_t` $\rightarrow$ Real OV2640 Driver vs. Simulated Frame Feeder.
-- **Inter-Board Comm:** `comm_hw_interface_t` $\rightarrow$ Real UART Driver vs. Simulated Loopback Buffer.
-
 ---
 
-## 5. Separation of Testing Environments
+## 6. Four Official Software Completion Statuses
 
-Testing is categorized into four distinct environments:
+Progress across every module is tracked against four distinct statuses:
+1. **IMPLEMENTED:** Source code and headers written, reviewed, and adhering to modular HAL interfaces.
+2. **COMPILED:** Code compiles cleanly for a declared compiler target (Host-Native, RISC-V `riscv32-esp-elf-gcc`, or Xtensa `xtensa-esp32-elf-gcc`).
+3. **SOFTWARE TESTED:** Automated test cases executed with recorded pass counts and assertions.
+4. **SIMULATION TESTED:** Module validated in dynamic simulation against synthetic sensor and load physics.
 
-| Environment | Purpose | Execution Location | Verification Scope |
-| :--- | :--- | :--- | :--- |
-| **Env A: Host-Native Software Unit Tests** | Verify algorithm correctness, state transitions, boundary limits, and mathematical filters using mock HAL adapters. | Host Machine (Python / C test runners) | Software Verification Scope |
-| **Env B: Hardware-Independent Simulation Tests** | Evaluate closed-loop dynamics, response times, and failure modes against synthetic physical models (EMG noise, motor inertia, FSR contact). | Host Machine (`sim/` framework) | Software Verification Scope |
-| **Env C: Target Compilation Tests** | Validate syntax, headers, memory footprint, and target compatibility against the cross-compiler (`riscv32-esp-elf-gcc` and `xtensa-esp32-elf-gcc`). | Host Machine (using toolchains in `Arduino15` packages) | Software Verification Scope |
-| **Env D: Independent Diagnostic Firmware** | Standalone test firmware prepared for the electronics team to flash onto real boards for physical circuit and wiring validation. | Physical Hardware (ESP32-C6 & ESP32-CAM) | Electronics Team Scope |
-
----
-
-## 6. Official Software Completion Statuses
-
-Progress is tracked against four official statuses:
-1. **IMPLEMENTED:** Source code, header files, and interface definitions are written and reviewed.
-2. **COMPILED:** Code compiles cleanly under a declared, documented target compiler (`Host-Native`, `ESP32-C6 RISC-V`, or `ESP32-CAM Xtensa`).
-3. **SOFTWARE TESTED:** Automated test cases executed with recorded pass counts and test assertions.
-4. **SIMULATION TESTED:** Module validated in the simulated environment with documented input scenarios and recorded outputs.
+*Physical bench tests are designated strictly as `PENDING ELECTRONICS TEAM`.*

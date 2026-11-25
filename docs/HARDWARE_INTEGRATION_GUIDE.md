@@ -1,124 +1,116 @@
 # Adaptive Prosthetic Hand - Hardware Integration & Diagnostic Guide
 
 **Target Audience:** Electronics and Circuit Design Team  
-**Document Version:** 1.0.0  
+**Document Version:** 1.2.0  
 **Date:** 2026-11-25  
+**Primary Reference:** `Smart_Adaptive_Prosthetic_Hand_Complete_Project_Report.docx`  
 
 ---
 
-## 1. Overview & Purpose
+## 1. Overview & Electronics Team Responsibility Boundary
 
-The software repository for the **Adaptive Prosthetic Hand** has been built with complete hardware abstraction. The software team does not assume any fixed wiring, pin assignments, or electrical parameters.
+This manual provides the electronics team with bench-test instructions, diagnostic firmware documentation, and electrical verification steps for the physical assembly of the **Adaptive Prosthetic Hand**.
 
-This guide provides the electronics team with:
-1. Instructions on how to configure physical hardware mappings.
-2. The independent diagnostic programs available for bench testing each hardware component.
-3. Test procedures, expected outcomes, and troubleshooting steps.
-
----
-
-## 2. Configuration Procedure
-
-1. Navigate to the `config/` directory.
-2. Copy `hardware_config_template.h` to `hardware_config.h`:
-   ```bash
-   cp config/hardware_config_template.h config/hardware_config.h
-   ```
-3. Open `config/hardware_config.h` and edit the GPIO numbers, ADC channels, reference voltages, and baud rates to match your physical PCB or breadboard wiring.
-4. **Do not modify algorithmic code in `src/` or `include/`.** All hardware adaptability is handled automatically by the configuration header.
+### Critical Boundary Notice
+- The software repository is completely decoupled from physical circuits through abstract HAL interfaces.
+- The electronics team is responsible for:
+  1. Confirming PCB schematics, board revisions, and wiring polarity.
+  2. Measuring buck converter voltages **under load** before connecting logic boards.
+  3. Filling out `hardware_config.h` from `config/hardware_config_template.h`.
+  4. Flashing diagnostic firmware and executing physical bench validation.
+  5. Recording physical test results. The software team does not claim physical validation.
 
 ---
 
-## 3. Independent Diagnostic Programs
+## 2. Power Architecture & Electrical Verification Checklist
 
-The `diagnostics/` folder contains standalone test firmware designed to be flashed directly to the target boards during bench testing.
+### 2.1. Pre-Power Bench Multimeter Verification
+Before connecting the NPG Lite, ESP32-CAM, ADS1115, or L293D ICs:
+1. **Battery Pack Inspection:**
+   - Measure raw battery pack terminal voltage. Do not assume the pack is exactly 12.0V.
+   - For a 3S2P Li-ion pack: fully charged is ~12.6V, nominal is ~11.1V, discharged cutoff is ~9.0V–9.6V.
+   - Verify that an inline fuse (minimum rating matching motor stall budget) and power switch are installed.
+2. **Buck Converter Rail Measurements Under Load:**
+   - **5.0V Rail:** Measure output of Buck Converter #1 with a multimeter. Ensure it supplies $5.0\text{V} \pm 0.1\text{V}$. Verify current capacity covers camera current spikes (~500 mA) and servo surges (~1.0A).
+   - **3.3V Rail:** Measure output of Buck Converter #2 with a multimeter. Ensure it supplies $3.3\text{V} \pm 0.05\text{V}$. Never back-feed 5V into a 3.3V pin or into the ADS1115 VDD.
+3. **Grounding:**
+   - Ensure a single common ground reference connects all boards, buck converters, and sensors.
+   - High-current motor return paths on L293D (Pins 4, 5, 12, 13) should be routed back to the battery ground return separately from sensitive analog EMG/ADC signal grounds.
 
-### Test Matrix
+---
 
-| Diagnostic Program | Subsystem Tested | Target Board | Hardware Requirements |
+## 3. Hardware Interconnection & Diagnostic Suite
+
+### 3.1. Diagnostic Test Matrix
+
+| Diagnostic Firmware | Target Hardware | Target Board | Required Circuit Conditions |
 | :--- | :--- | :--- | :--- |
-| `diag_emg_benchmark` | EMG analog signal chain | ESP32-C6 | EMG electrodes, differential amplifier, reference ground |
-| `diag_fsr_5channel` | 5 Force Resistors | ESP32-C6 | 5x FSRs connected with 10k pull-downs |
-| `diag_motor_directional` | 5 DC Actuators | ESP32-C6 | Dual H-bridge drivers, 5x DC motors, motor power supply |
-| `diag_encoder_tracking` | 5 Encoders | ESP32-C6 | Optical/magnetic encoders attached to finger joints |
-| `diag_servo_sweep` | Auxiliary Servo | ESP32-C6 | 5V RC servo motor, shared ground |
-| `diag_camera_capture` | Image Sensor | ESP32-CAM | ESP32-CAM board with OV2640 module |
-| `diag_interboard_comm` | Inter-MCU Bus | ESP32-C6 & CAM | 2-wire serial connection (TX-RX crossed, GND) |
-| `diag_emergency_stop` | Safety Interlock | ESP32-C6 | Physical E-stop switch, motor enable relay/FET |
+| `diag_emg_benchmark` | 6 Electrodes + 1 Ref | NPG Lite ESP32-C6 | EMG electrodes attached to forearm or signal generator; 3.3V logic. |
+| `diag_fsr_5channel` | 5x FSRs + 5x 10k dividers | NPG Lite ESP32-C6 | ADS1115 on I2C (A0–A3) + 5th FSR on direct NPG Lite ADC pin. |
+| `diag_motor_directional`| 3x L293D + 5x N20 Motors | NPG Lite ESP32-C6 | 12V motor supply (Pin 8), 5V logic supply (Pin 16); current-limited bench supply. |
+| `diag_encoder_tracking` | 5x Encoders (10 signals) | NPG Lite ESP32-C6 | Encoder VCC powered at verified voltage (3.3V or level-shifted); EN1/EN2 connected. |
+| `diag_servo_sweep` | MG90S 5V Servo | NPG Lite ESP32-C6 | 5V power from buck converter (NEVER powered from GPIO); PWM signal connected. |
+| `diag_camera_capture` | OV2640 Sensor Module | ESP32-CAM | 5V regulated power to ESP32-CAM; camera ribbon cable securely seated. |
+| `diag_interboard_comm` | UART Serial Bus | Both Boards | Crossed TX-RX link (TX $\rightarrow$ RX, RX $\rightarrow$ TX) + Common Ground. |
+| `diag_emergency_stop` | Safety Interlock / E-Stop | NPG Lite ESP32-C6 | Physical E-stop switch / pull-up logic pin. |
 
 ---
 
-## 4. Diagnostic Specifications & Procedures
+## 4. Subsystem Bench Test Procedures
 
 ### 4.1. EMG Benchmark (`diag_emg_benchmark`)
-- **Purpose:** Verify ADC acquisition, measure electrode contact noise floor, and test 50/60 Hz mains notch rejection.
+- **Objective:** Verify analog sampling from NPG Lite EMG interface and test noise floor.
 - **Procedure:**
-  1. Flash firmware to ESP32-C6.
-  2. Open Serial Monitor at 115200 baud.
-  3. Keep electrodes disconnected (open circuit) -> Observe raw baseline noise.
-  4. Place electrodes on forearm (muscle relaxed) -> Measure resting RMS.
-  5. Contract forearm muscle -> Verify envelope increases > 3x resting level.
-- **Expected Output:**
-  ```text
-  [EMG-DIAG] Raw ADC: 1845 | Bandpass: 12.4 uV | Envelope: 18.2 uV | State: RELAXED
-  [EMG-DIAG] Raw ADC: 2950 | Bandpass: 310.1 uV | Envelope: 285.6 uV | State: ACTIVATED
-  ```
-- **Failure Conditions:** Constant 0 or 4095 (wiring short or disconnected); constant 50 Hz saturation (shielding/grounding failure).
+  1. Open serial monitor at 115200 baud.
+  2. Leave electrodes disconnected: confirm baseline ADC noise reads steady resting counts.
+  3. Attach reference electrode to boney area (elbow/wrist) and active electrodes to forearm.
+  4. Perform isometric muscle contraction: confirm envelope increases by $\ge 3\times$ baseline.
 
 ### 4.2. 5-Channel FSR Benchmark (`diag_fsr_5channel`)
-- **Purpose:** Verify voltage divider operation and responsiveness for each individual finger tip.
-- **Procedure:**
-  1. Flash firmware to ESP32-C6 and open Serial Monitor.
-  2. Press each finger sensor one by one (Thumb -> Index -> Middle -> Ring -> Pinky).
-  3. Observe channel values rise proportionally to applied finger force.
+- **Objective:** Verify hybrid FSR acquisition (4 channels on ADS1115 + 1 channel on direct ADC).
+- **Wiring Verification:**
+  - `3.3V` $\rightarrow$ FSR $\rightarrow$ Signal Node $\rightarrow$ `10 kΩ` $\rightarrow$ `GND`.
+  - Channels A0–A3 on ADS1115: Thumb, Index, Middle, Ring.
+  - Channel 5 on NPG Lite ADC: Pinky.
 - **Expected Output:**
   ```text
-  [FSR-DIAG] T:[  12 mV] I:[1850 mV] M:[  10 mV] R:[  15 mV] P:[  14 mV] -> CONTACT: Index
+  [FSR-DIAG] ADS1115(0x48) Online | A0(Thumb): 120mV | A1(Index): 1400mV | A2(Mid): 110mV | A3(Ring): 95mV | ADC(Pinky): 130mV
   ```
 
-### 4.3. 5-Motor Directional Step Test (`diag_motor_directional`)
-- **Purpose:** Verify H-bridge logic, direction polarity, and PWM speed ramps without mechanical binding.
-- **Procedure:**
-  1. Connect motor power supply (ensure current limit is set).
-  2. The test steps each motor through: Forward (2 sec) -> Brake (1 sec) -> Reverse (2 sec) -> Coast.
-- **Expected Output:** Motors actuate sequentially with smooth ramp up/down.
-- **Failure Conditions:** Motor does not move, driver overheats, or direction inverted.
+### 4.3. Motor Direction & PWM Step Test (`diag_motor_directional`)
+- **CAUTION (L293D Thermal Warning):** The L293D is rated for ~600 mA continuous per channel. N20 motor stall currents can exceed 1.0A. Always use a current-limited DC bench supply during initial testing!
+- **Wiring Check:**
+  - 3x L293D ICs:
+    - IC 1: Channel 1 (Thumb), Channel 2 (Index)
+    - IC 2: Channel 3 (Middle), Channel 4 (Ring)
+    - IC 3: Channel 5 (Pinky), Channel 6 (UNUSED - Tie inputs 3A, 4A to GND and 3,4EN to GND).
+- **Procedure:** Runs sequential Forward (2s) $\rightarrow$ Brake (1s) $\rightarrow$ Reverse (2s) $\rightarrow$ Coast for each finger.
 
 ### 4.4. Closed-Loop Encoder Tracking (`diag_encoder_tracking`)
-- **Purpose:** Verify encoder pulse counting and phase alignment with motor motion.
-- **Procedure:**
-  1. Manually rotate or motor-drive finger joint.
-  2. Confirm tick counter increments smoothly in forward direction and decrements in reverse.
-- **Failure Conditions:** No counts received (missed interrupts or level shifter issue), or count fluctuates randomly (noise on encoder lines).
+- **Objective:** Verify 10 encoder lines (`EN1`, `EN2` across 5 motors).
+- **Note:** Confirm encoder supply voltage before connecting to ESP32-C6. If encoder VCC is 5V, ensure outputs do not exceed 3.3V!
+- **Procedure:** Manually rotate finger joint or run motor at low PWM. Confirm forward rotation increments ticks, reverse rotation decrements ticks.
 
-### 4.5. ESP32-CAM Camera & TinyML Tester (`diag_camera_capture`)
-- **Purpose:** Test OV2640 initialization, capture speed, and quantized neural inference.
-- **Procedure:**
-  1. Flash firmware to ESP32-CAM.
-  2. Point camera at test objects (e.g., bottle, ball, key, card).
-  3. Observe inference classification output and confidence scores.
-- **Expected Output:**
-  ```text
-  [CAM-DIAG] Frame captured in 42 ms (96x96 grayscale)
-  [TINYML-DIAG] Inferred Class: CYLINDRICAL (Confidence: 89.4%)
-  ```
+### 4.5. Servo Integration Benchmark (`diag_servo_sweep`)
+- **Objective:** Verify MG90S angle travel limits without mechanical binding.
+- **CAUTION:** Do not assume 0–180° full travel is mechanically safe on the prosthetic hand. Calibrate safe limits in `hardware_config.h` (e.g. 15°–165°).
 
 ### 4.6. Inter-Board Communication Diagnostic (`diag_interboard_comm`)
-- **Purpose:** Verify UART physical connection, packet parsing, and CRC integrity.
+- **Objective:** Validate UART link between ESP32-CAM and NPG Lite.
 - **Procedure:**
-  1. Flash `diag_interboard_comm` on both ESP32-C6 and ESP32-CAM.
-  2. C6 sends ping packets; CAM replies with pong packets containing simulated vision tags.
-  3. Monitor packet success rate over 1,000 packets.
-- **Acceptance Criterion:** 0% packet loss and 0 CRC errors over 1,000 consecutive packets.
+  - Connect NPG Lite TX (provisional GPIO16) to ESP32-CAM RX (U0R).
+  - Connect NPG Lite RX (provisional GPIO17) to ESP32-CAM TX (U0T).
+  - Run ping-pong test over 1,000 packets. Acceptance criterion: 0% packet loss and 0 CRC errors.
 
 ---
 
-## 5. Troubleshooting Matrix
+## 5. Troubleshooting & Critical Pitfalls
 
 | Symptom | Probable Cause | Corrective Action |
 | :--- | :--- | :--- |
-| ESP32-C6 boots into download mode | Boot strap pin pulled low (e.g., GPIO 8 or 9) | Check pinout against Espressif strapping pin guidelines. |
-| Motor moves in wrong direction | Motor phase polarity swapped | Swap motor leads or invert direction bit in `hardware_config.h`. |
-| Encoders lose counts at high speed | Floating input or slow optocoupler | Enable internal pull-ups or use Schmitt-trigger buffer. |
-| Camera init fails (`0x20001`) | I2C SCCB lines missing pull-ups | Verify 3.3V pull-ups on SIOD/SIOC lines. |
-| Inter-board UART drops bytes | Mismatched baud rate or buffer overflow | Ensure both boards use identical baud in `hardware_config.h`. |
+| L293D gets hot during motor test | Motor mechanical binding or stall current exceeds 600 mA | Immediately cut power; inspect finger gearbox; verify current limit. |
+| ADS1115 not responding on I2C | Missing pull-up resistors or wrong address | Verify 4.7k pull-ups on SDA/SCL; verify ADDR pin is connected to GND (address 0x48). |
+| Pinky FSR reads constant 0 or 4095 | NPG Lite ADC pin incorrect or floating | Verify selected pin is ADC-capable and configured in `hardware_config.h`. |
+| ESP32-CAM brownout / reboot loop | 5V rail voltage drop during camera burst | Ensure 5V buck converter can supply $\ge 1.5\text{A}$ peak and add $470\mu\text{F}$ capacitor across 5V rail. |
+| Encoders miss counts or count backwards | Phase A and Phase B swapped | Swap `EN1` and `EN2` assignments in `hardware_config.h`. |
+| MicroSD init fails on ESP32-CAM | Servo pin placed on active SD card data line | Disconnect servo signal and confirm microSD mode (1-bit vs 4-bit). |

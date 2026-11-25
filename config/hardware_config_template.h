@@ -1,21 +1,28 @@
 /**
  * @file hardware_config_template.h
- * @brief Configurable Hardware Template for Adaptive Prosthetic Hand
+ * @brief Authoritative Hardware Configuration Template for Adaptive Prosthetic Hand
  * 
  * ==============================================================================
+ * PRIMARY HARDWARE REFERENCE:
+ * Document: Smart_Adaptive_Prosthetic_Hand_Complete_Project_Report.docx
+ * 
  * NOTICE FOR ELECTRONICS / HARDWARE TEAM:
  * ==============================================================================
- * This header is a configurable template. The software development team does NOT
- * have access to the physical circuit design or assembled hardware.
+ * This header defines the configuration parameters for the physical components:
+ * 1. Main Controller: NPG Lite ESP32-C6 Board
+ * 2. Vision Node: ESP32-CAM (OV2640)
+ * 3. EMG Interface: 6 electrode inputs + 1 reference connected to NPG Lite
+ * 4. FSR Sensors: 5x FSRs with 10 kOhm dividers (4 on ADS1115, 1 on NPG Lite ADC)
+ * 5. Motor Drivers: 3x L293D ICs driving 5x N20 geared DC motors (1 channel unused)
+ * 6. Encoders: 5x quadrature encoders (10 digital feedback lines: EN1 & EN2)
+ * 7. Servo: MG90S 5V PWM servo (integration interface for completed angle control)
+ * 8. Power Architecture: 6x 18650 cells, dual buck converters (5V and 3.3V)
  * 
- * DO NOT modify core software algorithms when assigning physical pins.
- * Instead, copy this file to 'hardware_config.h' and fill in your confirmed
- * GPIO assignments, ADC channels, timer allocations, and electrical thresholds.
- * 
- * NOTE ON HARDWARE ALLOCATION:
- * - Vision Board: ESP32-CAM (Confirmed)
- * - Main Controller Board: ESP32-C6 (Proposed, pending electronics confirmation)
- * - All pin numbers below are PLACEHOLDER VALUES for compilation and simulation.
+ * INSTRUCTIONS:
+ * - Copy this file to 'hardware_config.h'
+ * - Replace all fields marked 'TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED'
+ *   with verified hardware values from confirmed schematics and datasheets.
+ * - Do NOT modify core software algorithms when assigning physical pins.
  * ==============================================================================
  */
 
@@ -30,22 +37,37 @@ extern "C" {
 #include <stdbool.h>
 
 /* ============================================================================
- * 1. TARGET MICROCONTROLLER IDENTIFIERS (PROPOSED ALLOCATION)
+ * 1. BOARD IDENTITY & BOARD REVISION
  * ============================================================================ */
-#define TARGET_MCU_ESP32_C6   1  /* Proposed Main Controller */
-#define TARGET_MCU_ESP32_CAM  2  /* Confirmed Vision Node */
+/** @brief Main Controller Board Model (NPG Lite ESP32-C6) */
+#define CONF_MAIN_BOARD_NAME                "NPG Lite ESP32-C6"
+/** @brief Exact PCB / Hardware Revision (TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED) */
+#define CONF_MAIN_BOARD_REVISION            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 0
+
+/** @brief Vision Processing Node Model */
+#define CONF_VISION_BOARD_NAME              "ESP32-CAM"
+/** @brief ESP32-CAM Variant (e.g. AI-Thinker, TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED) */
+#define CONF_VISION_BOARD_REVISION          /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 0
 
 /* ============================================================================
- * 2. EMG SENSOR HARDWARE CONFIGURATION
+ * 2. NPG LITE EMG SENSOR ACQUISITION INTERFACE
  * ============================================================================ */
-/** @brief GPIO pin assigned to the analog EMG sensor output */
-#define CONF_EMG_ADC_PIN                    0   /* PLACEHOLDER: Assign confirmed ADC pin */
-/** @brief ADC Resolution in bits (typically 12-bit = 4096 counts on ESP32) */
+/** @brief EMG Analog Input Pin on NPG Lite (TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED) */
+#define CONF_EMG_INPUT_PIN                  /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief EMG Sampling Frequency in Hertz */
+#define CONF_EMG_SAMPLING_FREQ_HZ           1000
+/** @brief EMG Raw ADC Bit Resolution (12-bit standard on ESP32-C6) */
 #define CONF_EMG_ADC_RESOLUTION_BITS        12
 /** @brief Full scale reference voltage in millivolts */
 #define CONF_EMG_ADC_VREF_MV                3300
-/** @brief Sampling frequency in Hertz for EMG signal processing */
-#define CONF_EMG_SAMPLING_FREQ_HZ           1000
+/** @brief EMG Signal Conditioning Type: 0 = Raw Differential, 1 = Pre-conditioned Envelope */
+#define CONF_EMG_SIGNAL_TYPE                /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 0
+/** @brief Powerline interference notch filter frequency in Hz (50 or 60 Hz) */
+#define CONF_EMG_NOTCH_FREQ_HZ              50
+/** @brief Muscle activation bandpass filter low cutoff in Hz */
+#define CONF_EMG_BANDPASS_LOW_HZ            20
+/** @brief Muscle activation bandpass filter high cutoff in Hz */
+#define CONF_EMG_BANDPASS_HIGH_HZ           450
 
 /* ============================================================================
  * 3. 5-CHANNEL FSR SENSOR HARDWARE CONFIGURATION
@@ -57,20 +79,33 @@ extern "C" {
 #define CONF_FSR_INDEX_RING                 3
 #define CONF_FSR_INDEX_PINKY                4
 
-/** @brief GPIO pins for FSR analog sensing */
-#define CONF_FSR_PIN_THUMB                  1   /* PLACEHOLDER: Confirm with electronics team */
-#define CONF_FSR_PIN_INDEX                  2   /* PLACEHOLDER */
-#define CONF_FSR_PIN_MIDDLE                 3   /* PLACEHOLDER */
-#define CONF_FSR_PIN_RING                   4   /* PLACEHOLDER */
-#define CONF_FSR_PIN_PINKY                  5   /* PLACEHOLDER */
-
-/** @brief FSR Sampling Rate in Hertz */
+/** @brief Voltage divider reference pull-down resistance in Ohms (5x 10 kOhm resistors confirmed) */
+#define CONF_FSR_DIVIDER_RESISTANCE_OHM     10000
+/** @brief FSR Acquisition Sampling Rate in Hertz */
 #define CONF_FSR_SAMPLING_FREQ_HZ           200
-/** @brief Default pull-down / voltage divider reference resistance in Ohms */
-#define CONF_FSR_DIVIDER_RESISTOR_OHM       10000
+
+/* --- 3A. ADS1115 I2C Configuration (Reads 4 FSR Channels) --- */
+/** @brief ADS1115 7-bit I2C Slave Address (Default: 0x48 when ADDR connected to GND) */
+#define CONF_ADS1115_I2C_ADDR               0x48
+/** @brief NPG Lite I2C SDA Pin (TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED; Provisional: GPIO23) */
+#define CONF_ADS1115_I2C_SDA_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief NPG Lite I2C SCL Pin (TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED; Provisional: GPIO22) */
+#define CONF_ADS1115_I2C_SCL_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief ADS1115 I2C Bus Clock Speed in Hz */
+#define CONF_ADS1115_I2C_FREQ_HZ            400000
+
+/** @brief ADS1115 Channel Mappings for first 4 FSRs */
+#define CONF_ADS1115_CHAN_THUMB             0   /* A0: Thumb FSR */
+#define CONF_ADS1115_CHAN_INDEX             1   /* A1: Index FSR */
+#define CONF_ADS1115_CHAN_MIDDLE            2   /* A2: Middle FSR */
+#define CONF_ADS1115_CHAN_RING              3   /* A3: Ring FSR */
+
+/* --- 3B. Fifth FSR Direct ADC Input on NPG Lite --- */
+/** @brief NPG Lite Dedicated ADC Input Pin for 5th FSR (Pinky) */
+#define CONF_FSR_PIN_PINKY_DIRECT_ADC       /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
 
 /* ============================================================================
- * 4. 5-MOTOR DIRECTION & PWM CONFIGURATION
+ * 4. 5-CHANNEL MOTOR DRIVER (3x L293D ICs) & PWM CONFIGURATION
  * ============================================================================ */
 #define CONF_MOTOR_COUNT                    5
 #define CONF_MOTOR_INDEX_THUMB              0
@@ -79,97 +114,117 @@ extern "C" {
 #define CONF_MOTOR_INDEX_RING               3
 #define CONF_MOTOR_INDEX_PINKY              4
 
-/** @brief Motor Driver H-Bridge Direction Pins (IN1 / IN2) */
-#define CONF_MOTOR_0_DIR_A_PIN              6   /* PLACEHOLDER */
-#define CONF_MOTOR_0_DIR_B_PIN              7   /* PLACEHOLDER */
-#define CONF_MOTOR_0_PWM_PIN                8   /* PLACEHOLDER */
-
-#define CONF_MOTOR_1_DIR_A_PIN              9   /* PLACEHOLDER */
-#define CONF_MOTOR_1_DIR_B_PIN              10  /* PLACEHOLDER */
-#define CONF_MOTOR_1_PWM_PIN                11  /* PLACEHOLDER */
-
-#define CONF_MOTOR_2_DIR_A_PIN              12  /* PLACEHOLDER */
-#define CONF_MOTOR_2_DIR_B_PIN              13  /* PLACEHOLDER */
-#define CONF_MOTOR_2_PWM_PIN                14  /* PLACEHOLDER */
-
-#define CONF_MOTOR_3_DIR_A_PIN              15  /* PLACEHOLDER */
-#define CONF_MOTOR_3_DIR_B_PIN              16  /* PLACEHOLDER */
-#define CONF_MOTOR_3_PWM_PIN                17  /* PLACEHOLDER */
-
-#define CONF_MOTOR_4_DIR_A_PIN              18  /* PLACEHOLDER */
-#define CONF_MOTOR_4_DIR_B_PIN              19  /* PLACEHOLDER */
-#define CONF_MOTOR_4_PWM_PIN                20  /* PLACEHOLDER */
-
-/** @brief Motor PWM Frequency in Hertz (typically 20 kHz for silent operation) */
+/** @brief Motor PWM Carrier Frequency in Hz (typically 20 kHz for ultrasonic/silent operation) */
 #define CONF_MOTOR_PWM_FREQ_HZ              20000
-/** @brief Motor PWM Resolution in bits (typically 8 to 10 bits) */
+/** @brief Motor PWM Resolution in Bits */
 #define CONF_MOTOR_PWM_RESOLUTION_BITS      8
 
+/* --- L293D Channel 1 (Thumb Motor) --- */
+#define CONF_MOTOR_0_DIR_IN1_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_0_DIR_IN2_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_0_PWM_EN_PIN             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+
+/* --- L293D Channel 2 (Index Motor) --- */
+#define CONF_MOTOR_1_DIR_IN1_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_1_DIR_IN2_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_1_PWM_EN_PIN             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+
+/* --- L293D Channel 3 (Middle Motor) --- */
+#define CONF_MOTOR_2_DIR_IN1_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_2_DIR_IN2_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_2_PWM_EN_PIN             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+
+/* --- L293D Channel 4 (Ring Motor) --- */
+#define CONF_MOTOR_3_DIR_IN1_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_3_DIR_IN2_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_3_PWM_EN_PIN             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+
+/* --- L293D Channel 5 (Pinky Motor) --- */
+#define CONF_MOTOR_4_DIR_IN1_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_4_DIR_IN2_PIN            /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_MOTOR_4_PWM_EN_PIN             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+
+/* Unused L293D Channel 6 must be disabled with inputs grounded in hardware */
+
 /* ============================================================================
- * 5. 5-CHANNEL ENCODER INPUT CONFIGURATION
+ * 5. 5-CHANNEL ENCODER INTERFACE (10 DIGITAL INPUT SIGNALS)
  * ============================================================================ */
 #define CONF_ENCODER_COUNT                  5
 
-#define CONF_ENCODER_0_A_PIN                21  /* PLACEHOLDER */
-#define CONF_ENCODER_0_B_PIN                22  /* PLACEHOLDER */
+/** @brief N20 Motor Encoder Counts Per Revolution (CPR) (TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED) */
+#define CONF_ENCODER_CPR                    /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 0
+/** @brief Gearbox Reduction Ratio (e.g. 100:1, 150:1, 298:1) */
+#define CONF_MOTOR_GEAR_RATIO               /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 0
 
-#define CONF_ENCODER_1_A_PIN                23  /* PLACEHOLDER */
-#define CONF_ENCODER_1_B_PIN                24  /* PLACEHOLDER */
+/* --- Encoder Signal Input Pins on NPG Lite (EN1 and EN2 per motor) --- */
+#define CONF_ENCODER_0_EN1_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_ENCODER_0_EN2_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
 
-#define CONF_ENCODER_2_A_PIN                25  /* PLACEHOLDER */
-#define CONF_ENCODER_2_B_PIN                26  /* PLACEHOLDER */
+#define CONF_ENCODER_1_EN1_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_ENCODER_1_EN2_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
 
-#define CONF_ENCODER_3_A_PIN                27  /* PLACEHOLDER */
-#define CONF_ENCODER_3_B_PIN                28  /* PLACEHOLDER */
+#define CONF_ENCODER_2_EN1_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_ENCODER_2_EN2_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
 
-#define CONF_ENCODER_4_A_PIN                29  /* PLACEHOLDER */
-#define CONF_ENCODER_4_B_PIN                30  /* PLACEHOLDER */
+#define CONF_ENCODER_3_EN1_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_ENCODER_3_EN2_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
 
-/* ============================================================================
- * 6. AUXILIARY SERVO CONFIGURATION
- * ============================================================================ */
-#define CONF_SERVO_PIN                      31  /* PLACEHOLDER */
-#define CONF_SERVO_PWM_FREQ_HZ              50
-#define CONF_SERVO_MIN_PULSE_US             500
-#define CONF_SERVO_MAX_PULSE_US             2500
+#define CONF_ENCODER_4_EN1_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+#define CONF_ENCODER_4_EN2_PIN              /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
 
 /* ============================================================================
- * 7. INTER-BOARD SERIAL COMMUNICATION
+ * 6. MG90S SERVO CONFIGURATION (AUXILIARY ACTUATOR)
  * ============================================================================ */
-#define CONF_COMM_UART_NUM                  1
-#define CONF_COMM_C6_TX_PIN                 32  /* PLACEHOLDER */
-#define CONF_COMM_C6_RX_PIN                 33  /* PLACEHOLDER */
+/** @brief Host Board: 1 = NPG Lite ESP32-C6, 2 = ESP32-CAM */
+#define CONF_SERVO_HOST_BOARD               /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 1
+/** @brief Servo PWM Signal Pin (TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED) */
+#define CONF_SERVO_PWM_PIN                  /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief Servo Operating Frequency (50 Hz standard for analog servos) */
+#define CONF_SERVO_FREQ_HZ                  50
+/** @brief Pulse width in microseconds for 0 degrees (calibrated safe lower limit) */
+#define CONF_SERVO_MIN_PULSE_US             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 500
+/** @brief Pulse width in microseconds for 180 degrees (calibrated safe upper limit) */
+#define CONF_SERVO_MAX_PULSE_US             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 2500
+
+/* ============================================================================
+ * 7. INTER-BOARD SERIAL COMMUNICATION (ESP32-CAM <-> NPG LITE)
+ * ============================================================================ */
+/** @brief UART Baud Rate */
 #define CONF_COMM_BAUD_RATE                 115200
+/** @brief NPG Lite RX Pin (Provisional candidate: GPIO17) */
+#define CONF_COMM_NPG_RX_PIN                /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief NPG Lite TX Pin (Provisional candidate: GPIO16) */
+#define CONF_COMM_NPG_TX_PIN                /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief Communication Timeout in milliseconds */
 #define CONF_COMM_TIMEOUT_MS                100
 
 /* ============================================================================
- * 8. EMERGENCY MOTOR STOP & SAFETY HARDWARE
+ * 8. SENSOR CALIBRATION VALUES & SAFETY THRESHOLDS
  * ============================================================================ */
-/** @brief Dedicated hardware E-Stop input pin (active low / pull-up recommended) */
-#define CONF_ESTOP_PIN                      34  /* PLACEHOLDER */
-/** @brief Emergency motor driver power cut enable pin (active low to disable) */
-#define CONF_MOTOR_POWER_ENABLE_PIN         35  /* PLACEHOLDER */
+/** @brief EMG Muscle Activation Minimum Threshold (normalized scale 0.0 - 1.0) */
+#define CONF_EMG_ACTIVATION_THRESHOLD       /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 0.35f
+/** @brief EMG Baseline Noise Calibration Window Duration (milliseconds) */
+#define CONF_EMG_CALIBRATION_WINDOW_MS      2000
+
+/** @brief Minimum FSR Contact Force Threshold (ADC counts / calibrated mN) */
+#define CONF_FSR_CONTACT_THRESHOLD          /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 200
+/** @brief Maximum Safe Grip Force Limit before triggering Over-Grip Cutoff */
+#define CONF_FSR_OVERGRIP_LIMIT             /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 3500
+
+/** @brief Motor Stall Current Threshold (mA) to prevent L293D thermal overload */
+#define CONF_MOTOR_STALL_CURRENT_MA         /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 500
+/** @brief Motor Maximum Continuous Run Timeout (milliseconds) */
+#define CONF_MOTOR_MAX_RUN_TIMEOUT_MS       3000
 
 /* ============================================================================
- * 9. ESP32-CAM CAMERA PIN CONFIGURATION (CONFIRMED CAMERA NODE)
+ * 9. EMERGENCY MOTOR STOP & POWER SUPERVISION
  * ============================================================================ */
-/* Standard AI-Thinker ESP32-CAM pin assignments - to be confirmed with physical board */
-#define CONF_CAM_PIN_PWDN                   32
-#define CONF_CAM_PIN_RESET                  -1
-#define CONF_CAM_PIN_XCLK                   0
-#define CONF_CAM_PIN_SIOD                   26
-#define CONF_CAM_PIN_SIOC                   27
-#define CONF_CAM_PIN_D7                     35
-#define CONF_CAM_PIN_D6                     34
-#define CONF_CAM_PIN_D5                     39
-#define CONF_CAM_PIN_D4                     36
-#define CONF_CAM_PIN_D3                     21
-#define CONF_CAM_PIN_D2                     19
-#define CONF_CAM_PIN_D1                     18
-#define CONF_CAM_PIN_D0                     5
-#define CONF_CAM_PIN_VSYNC                  25
-#define CONF_CAM_PIN_HREF                   23
-#define CONF_CAM_PIN_PCLK                   22
+/** @brief Dedicated Emergency Stop Physical Pin on NPG Lite (-1 if software-only) */
+#define CONF_ESTOP_PIN                      /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief Battery Voltage Sensing ADC Pin on NPG Lite (-1 if unmonitored) */
+#define CONF_BATTERY_MONITOR_ADC_PIN        /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ -1
+/** @brief Battery Low-Voltage Cutoff in millivolts (e.g. 3S cutoff ~9600 mV) */
+#define CONF_BATTERY_LOW_VOLTAGE_MV         /* TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED */ 9600
 
 #ifdef __cplusplus
 }

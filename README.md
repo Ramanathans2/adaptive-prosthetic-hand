@@ -2,42 +2,54 @@
 
 ## 1. Project Overview
 
-The **Adaptive Prosthetic Hand** is an advanced bionic hand control software stack engineered for real-time, low-latency, and safe multi-articulated grasp control.
+The **Adaptive Prosthetic Hand** is an advanced bionic hand software stack engineered for real-time, low-latency, and safe multi-articulated grasp control.
 
-The software development is executed independently of physical hardware access using a **Hardware Abstraction Layer (HAL)**, **Editable Configuration Templates**, and a **Multi-Environment Testing Strategy**.
+Software development is conducted independently of physical circuit access using a **Hardware Abstraction Layer (HAL)**, **Hardware Configuration Templates**, and a **Multi-Environment Testing Strategy**.
 
----
-
-## 2. Mandatory Checklist Requirements vs Implementation
-
-The original project checklist serves as the authoritative source of requirements. All deliverables map directly to these requirements:
-
-| Requirement ID | Original Checklist Scope | Module | Source Deliverable | Verification Focus |
-| :---: | :--- | :---: | :--- | :--- |
-| **REQ-01** | EMG acquisition and filtering | `MOD-03` | `src/emg_filter.c` | Digital filter response, notch & bandpass attenuation |
-| **REQ-02** | EMG calibration & activation detection | `MOD-04` | `src/emg_activation.c` | Baseline noise tracking, dynamic thresholding |
-| **REQ-03** | 5-Channel FSR sensor acquisition & calibration | `MOD-05` | `src/fsr_sensors.c` | Piecewise force mapping across 5 fingers |
-| **REQ-04** | Grip-force threshold & over-grip detection | `MOD-06` | `src/grip_force.c` | Contact force hold & emergency over-grip cutoff |
-| **REQ-05** | Five motor direction control | `MOD-07` | `src/motor_driver.c` | H-Bridge logic (Forward, Reverse, Brake, Coast) |
-| **REQ-06** | Motor PWM speed control | `MOD-07` | `src/motor_driver.c` | Duty cycle ramping and frequency bounds |
-| **REQ-07** | Encoder position & speed measurement | `MOD-08` | `src/encoder.c` | Pulse counting, direction detection, velocity filtering |
-| **REQ-08** | Closed-loop motor control | `MOD-09` | `src/closed_loop_pid.c` | PID tracking, anti-windup, position hold |
-| **REQ-09** | Existing servo functionality & interface | `MOD-10` | `src/servo_interface.c` | Pulse-width angle mapping & auxiliary actuation |
-| **REQ-10** | ESP32-CAM image capture | `MOD-11` | `src/camera_driver.c` | Frame buffer acquisition & preprocessing |
-| **REQ-11** | TinyML object recognition | `MOD-12` | `src/tinyml_vision.c` | Edge neural classifier for grasp target objects |
-| **REQ-12** | ESP32-CAM & main board communication | `MOD-13` | `src/comm_protocol.c` | Robust packet framing, checksums, timeout handling |
-| **REQ-13** | Complete integrated application firmware | `MOD-15` | `src/main_app.c` | Master grasp finite state machine & coordination |
-| **REQ-14** | Emergency motor stop & fault handling | `MOD-14` | `src/safety_supervisor.c` | Deterministic fail-safe cutoff & latch recovery |
-| **REQ-15** | Independent testing programs for modules | `MOD-16` | `diagnostics/diag_*.c` | 8 Standalone test utilities for electronics team |
-| **REQ-16** | Software simulation | `INFRA` | `sim/` | Hardware-independent dynamic hand simulation |
-| **REQ-17** | Automated testing | `INFRA` | `tests/` | Automated test runner with recorded assertions |
-| **REQ-18** | Integration testing at software level | `INFRA` | `tests/` | End-to-end simulated closed-loop grasp scenarios |
-| **REQ-19** | Complete technical documentation | `DOCS` | `docs/` | Architecture, specifications, guides, and manuals |
-| **REQ-20** | Stable firmware backups & recovery | `DOCS/REPO` | `docs/RECOVERY.md` | Versioned tags, backup images, recovery procedures |
+The authoritative hardware baseline is defined by the engineering project report:  
+📄 **`Smart_Adaptive_Prosthetic_Hand_Complete_Project_Report.docx`** (analyzed in [docs/HARDWARE_REFERENCE.md](docs/HARDWARE_REFERENCE.md)).
 
 ---
 
-## 3. Four Separate Testing Environments
+## 2. Hardware Architecture & Inventory Summary
+
+| Subsystem | Hardware Component | Electrical Details |
+| :--- | :--- | :--- |
+| **Main Controller** | NPG Lite ESP32-C6 | Hosts RISC-V MCU; manages EMG, FSRs, motors, encoders, safety, and master FSM. |
+| **Vision Processor** | ESP32-CAM (OV2640) | Executes image acquisition and TinyML grasp object categorization. |
+| **EMG Interface** | NPG Lite Analog Frontend | 6 electrode inputs + 1 reference electrode connected to NPG Lite. |
+| **FSR Sensors** | 5x Piezoresistive FSRs | 5 fingertip dividers ($3.3\text{V} \rightarrow \text{FSR} \rightarrow \text{V}_{sig} \rightarrow 10\text{k}\Omega \rightarrow \text{GND}$). |
+| **ADC Expansion** | ADS1115 16-Bit I2C ADC | Reads 4 FSR channels (Thumb, Index, Middle, Ring) over I2C at address 0x48. |
+| **Direct ADC** | NPG Lite On-Chip ADC | Reads the 5th FSR channel (Pinky) via a verified free analog input. |
+| **Motor Drivers** | 3x L293D Dual H-Bridges | 5 active motor channels + 1 disabled channel; motor supply $V_S=12\text{V}$, logic $V_{SS}=5\text{V}$. |
+| **Finger Actuators** | 5x N20 Geared DC Motors | Direct drive for 5 fingers; terminals M+ and M-. |
+| **Feedback Encoders**| 5x Quadrature Encoders | 10 digital feedback lines (`EN1`, `EN2` per motor) for position & speed tracking. |
+| **Auxiliary Actuator**| MG90S 5V PWM Servo | Standard 50 Hz PWM; integration interface wraps completed angle control logic. |
+| **Power System** | 6x 18650 Li-ion Cells | 2 buck converters (5.0V logic/camera/servo, 3.3V ADC/dividers/NPG Lite). |
+
+---
+
+## 3. Revised 11-Phase Implementation Sequence
+
+Development proceeds strictly in the following phased order:
+
+```text
+Phase 0: Hardware-Aware Repository Documentation & Hardware Reference
+Phase 1: Hardware Abstraction Layer (HAL) & Simulation Infrastructure
+Phase 2: EMG Acquisition, Filtering, Calibration & Muscle Activation Detection
+Phase 3: Five FSR Acquisition (ADS1115 + Direct ADC), Calibration, Grip Threshold & Over-Grip Detection
+Phase 4: Five Motor Direction Control, PWM, Encoder Feedback & Closed-Loop Control
+Phase 5: MG90S Servo Integration Interface (Preserving Completed Functionality)
+Phase 6: ESP32-CAM OV2640 Image Capture & TinyML Recognition Pipeline
+Phase 7: ESP32-CAM and NPG Lite Inter-Board Communication Protocol
+Phase 8: Emergency Motor Stop, Fault Handling & Safety Supervision
+Phase 9: Complete Integrated Application Firmware
+Phase 10: Software Testing, Simulation Verification, Diagnostics Deliverables & Final Release
+```
+
+---
+
+## 4. Four Separate Testing Environments
 
 1. **Environment A: Host-Native Software Unit Tests** (Software Scope)
    - Executed on host machine using mock HAL adapters.
@@ -54,8 +66,11 @@ The original project checklist serves as the authoritative source of requirement
 
 ---
 
-## 4. Hardware Configuration & Integration
+## 5. Documentation Navigation
 
-- All physical pinouts, timer frequencies, and ADC channels are configured via [config/hardware_config_template.h](config/hardware_config_template.h).
-- Refer to [docs/HARDWARE_INTEGRATION_GUIDE.md](docs/HARDWARE_INTEGRATION_GUIDE.md) for bench test instructions and troubleshooting.
-- Progress across all modules is tracked in [docs/TASK_TRACKER.md](docs/TASK_TRACKER.md).
+- [docs/HARDWARE_REFERENCE.md](docs/HARDWARE_REFERENCE.md): Full hardware inventory, reported connections, electrical constraints, and unresolved questions.
+- [docs/PROJECT_SPECIFICATION.md](docs/PROJECT_SPECIFICATION.md): Complete project specification, requirement traceability matrix, and boundary definition.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Multi-layered software architecture, HAL interface definitions, and adapter patterns.
+- [docs/TASK_TRACKER.md](docs/TASK_TRACKER.md): Verification matrix tracking all modules across the four official statuses.
+- [config/hardware_config_template.h](config/hardware_config_template.h): Editable configuration template with explicit TODO markers for the electronics team.
+- [docs/HARDWARE_INTEGRATION_GUIDE.md](docs/HARDWARE_INTEGRATION_GUIDE.md): Electronics team bench testing procedures, multimeter checks, and troubleshooting.
