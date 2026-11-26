@@ -5,6 +5,7 @@
 
 #include "config/system_config.h"
 #include <string.h>
+#include <math.h>
 
 hal_status_t system_config_get_default(system_config_t *out_config) {
     if (!out_config) return HAL_ERR_INVALID_ARG;
@@ -88,7 +89,10 @@ hal_status_t system_config_validate(const system_config_t *config) {
     if (!config) return HAL_ERR_INVALID_ARG;
 
     /* Validate EMG */
-    if (config->emg.sampling_rate_hz == 0 || config->emg.reference_voltage_mv <= 0.0f) {
+    /* isfinite() guards: NaN compares false against everything, so plain
+     * "<= 0" / ">=" checks would silently accept NaN. */
+    if (config->emg.sampling_rate_hz == 0 || !isfinite(config->emg.reference_voltage_mv) ||
+        config->emg.reference_voltage_mv <= 0.0f) {
         return HAL_ERR_OUT_OF_RANGE;
     }
 
@@ -105,7 +109,8 @@ hal_status_t system_config_validate(const system_config_t *config) {
     }
 
     /* Validate Servo */
-    if (config->servo.min_angle_deg >= config->servo.max_angle_deg ||
+    if (!isfinite(config->servo.min_angle_deg) || !isfinite(config->servo.max_angle_deg) ||
+        config->servo.min_angle_deg >= config->servo.max_angle_deg ||
         config->servo.min_pulse_us >= config->servo.max_pulse_us) {
         return HAL_ERR_OUT_OF_RANGE;
     }
@@ -116,7 +121,8 @@ hal_status_t system_config_validate(const system_config_t *config) {
     }
 
     /* Validate Safety */
-    if (config->safety.max_safe_grip_force_n <= 0.0f || config->safety.motor_stall_current_ma <= 0.0f) {
+    if (!isfinite(config->safety.max_safe_grip_force_n) || !isfinite(config->safety.motor_stall_current_ma) ||
+        config->safety.max_safe_grip_force_n <= 0.0f || config->safety.motor_stall_current_ma <= 0.0f) {
         return HAL_ERR_OUT_OF_RANGE;
     }
 

@@ -40,18 +40,24 @@ static bool mock_safety_is_estop_active_impl(void) {
 }
 
 static hal_status_t mock_safety_report_fault_impl(fault_code_t code) {
-    s_active_fault = code;
     if (code == FAULT_HARDWARE_ESTOP || code == FAULT_OVERGRIP_LIMIT) {
+        s_active_fault = code;
         s_status = SAFETY_STATUS_ESTOP;
         s_estop_active = true;
         s_motor_stop_requested = true;
     } else if (code != FAULT_NONE) {
+        /* A latched E-stop has priority: a lesser fault must not downgrade the
+         * reported status or overwrite the E-stop reason (single fault slot). */
+        if (s_estop_active) return HAL_OK;
+        s_active_fault = code;
         s_status = SAFETY_STATUS_FAULT;
     }
     return HAL_OK;
 }
 
 static hal_status_t mock_safety_clear_fault_impl(fault_code_t code) {
+    /* An E-stop is only released through reset_estop(). */
+    if (s_estop_active) return HAL_ERR_SAFETY_INTERLOCK;
     if (s_active_fault == code) {
         s_active_fault = FAULT_NONE;
         if (!s_estop_active) {

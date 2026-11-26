@@ -25,10 +25,9 @@ hal_status_t hal_encoder_init(uint8_t channel, const encoder_config_t *config) {
 }
 
 hal_status_t hal_encoder_get_state(uint8_t channel, encoder_state_t *out_state) {
-    if (!s_driver || channel >= HAL_ENCODER_CHANNEL_COUNT || !s_initialized_channels[channel]) {
-        return HAL_ERR_NOT_INITIALIZED;
-    }
-    if (!out_state) return HAL_ERR_INVALID_ARG;
+    if (!s_driver) return HAL_ERR_NOT_INITIALIZED;
+    if (channel >= HAL_ENCODER_CHANNEL_COUNT || !out_state) return HAL_ERR_INVALID_ARG;
+    if (!s_initialized_channels[channel]) return HAL_ERR_NOT_INITIALIZED;
     if (s_driver->get_state) {
         return s_driver->get_state(channel, out_state);
     }
@@ -46,18 +45,16 @@ hal_status_t hal_encoder_get_state(uint8_t channel, encoder_state_t *out_state) 
 }
 
 hal_status_t hal_encoder_get_ticks(uint8_t channel, int32_t *out_ticks) {
-    if (!s_driver || channel >= HAL_ENCODER_CHANNEL_COUNT || !s_initialized_channels[channel]) {
-        return HAL_ERR_NOT_INITIALIZED;
-    }
-    if (!out_ticks) return HAL_ERR_INVALID_ARG;
+    if (!s_driver) return HAL_ERR_NOT_INITIALIZED;
+    if (channel >= HAL_ENCODER_CHANNEL_COUNT || !out_ticks) return HAL_ERR_INVALID_ARG;
+    if (!s_initialized_channels[channel]) return HAL_ERR_NOT_INITIALIZED;
     return s_driver->get_ticks(channel, out_ticks);
 }
 
 hal_status_t hal_encoder_get_velocity(uint8_t channel, float *out_velocity) {
-    if (!s_driver || channel >= HAL_ENCODER_CHANNEL_COUNT || !s_initialized_channels[channel]) {
-        return HAL_ERR_NOT_INITIALIZED;
-    }
-    if (!out_velocity) return HAL_ERR_INVALID_ARG;
+    if (!s_driver) return HAL_ERR_NOT_INITIALIZED;
+    if (channel >= HAL_ENCODER_CHANNEL_COUNT || !out_velocity) return HAL_ERR_INVALID_ARG;
+    if (!s_initialized_channels[channel]) return HAL_ERR_NOT_INITIALIZED;
     if (s_driver->get_velocity) {
         return s_driver->get_velocity(channel, out_velocity);
     }
@@ -66,9 +63,9 @@ hal_status_t hal_encoder_get_velocity(uint8_t channel, float *out_velocity) {
 }
 
 hal_status_t hal_encoder_reset_count(uint8_t channel) {
-    if (!s_driver || channel >= HAL_ENCODER_CHANNEL_COUNT || !s_initialized_channels[channel]) {
-        return HAL_ERR_NOT_INITIALIZED;
-    }
+    if (!s_driver) return HAL_ERR_NOT_INITIALIZED;
+    if (channel >= HAL_ENCODER_CHANNEL_COUNT) return HAL_ERR_INVALID_ARG;
+    if (!s_initialized_channels[channel]) return HAL_ERR_NOT_INITIALIZED;
     return s_driver->reset_count(channel);
 }
 
@@ -86,9 +83,9 @@ hal_status_t hal_encoder_reset_all(void) {
 }
 
 hal_status_t hal_encoder_deinit(uint8_t channel) {
-    if (!s_driver || channel >= HAL_ENCODER_CHANNEL_COUNT || !s_initialized_channels[channel]) {
-        return HAL_ERR_NOT_INITIALIZED;
-    }
+    if (!s_driver) return HAL_ERR_NOT_INITIALIZED;
+    if (channel >= HAL_ENCODER_CHANNEL_COUNT) return HAL_ERR_INVALID_ARG;
+    if (!s_initialized_channels[channel]) return HAL_ERR_NOT_INITIALIZED;
     hal_status_t res = HAL_OK;
     if (s_driver->deinit) {
         res = s_driver->deinit(channel);

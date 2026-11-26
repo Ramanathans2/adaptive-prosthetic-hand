@@ -1,0 +1,16 @@
+# Build outputs (cross-compiled objects, ELF link checks, native host test binaries)
+build/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# PlatformIO
+.pio/
+
+# Secrets / local environment
+.env
+.env.*
+
+# Logs
+*.log
