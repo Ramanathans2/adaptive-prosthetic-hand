@@ -89,12 +89,14 @@ To isolate algorithms from physical hardware and provide comprehensive testing s
   $$\vec{F} = [F_{thumb}, F_{index}, F_{middle}, F_{ring}, F_{pinky}]$$
 - Merges reads, normalizes voltages, executes piecewise calibration, and computes grip-force thresholds.
 
-### 2.5. Five-Channel L293D Motor Interface (`hal_l293d_interface_t`)
-- **API Functions:** `init()`, `set_direction(uint8_t motor_idx, motor_dir_t dir)`, `set_pwm(uint8_t motor_idx, uint8_t duty)`.
-- **Direction Modes:** `MOTOR_DIR_COAST`, `MOTOR_DIR_FORWARD` (IN1=1, IN2=0), `MOTOR_DIR_REVERSE` (IN1=0, IN2=1), `MOTOR_DIR_BRAKE` (IN1=1, IN2=1).
+### 2.5. Five-Channel L293D Motor Interface (`hal_motor_interface_t`)
+- **Full module documentation:** [modules/motor_control/README.md](../modules/motor_control/README.md).
+- **Driver vtable:** `init(uint8_t channel, const motor_channel_config_t *)`, `set_direction(uint8_t channel, motor_direction_t)`, `set_pwm(uint8_t channel, uint8_t duty_cycle)`, `set_speed(...)`, `stop(uint8_t channel, bool active_brake)`, `stop_all(bool)`, `get_status(uint8_t channel, motor_status_t *)`, `deinit(uint8_t channel)`. Public wrappers are `hal_motor_*` in `include/hal/hal_motor.h`.
+- **Direction Modes:** `MOTOR_DIR_COAST`, `MOTOR_DIR_FORWARD` (IN1=1, IN2=0), `MOTOR_DIR_REVERSE` (IN1=0, IN2=1), `MOTOR_DIR_BRAKE` (IN1=1, IN2=1). Other values are rejected with `HAL_ERR_INVALID_ARG`.
+- **Duty limit:** the HAL rejects duty above `floor((2^bits - 1) * max_duty_percent / 100)` (242 at 8-bit / 95 %) with `HAL_ERR_OUT_OF_RANGE`.
 - **Driver Allocation:** 3x L293D ICs provide 6 channels; channel 6 is held disabled in hardware.
-- **Real Adapter:** Drives GPIO direction pins and LEDC PWM timers.
-- **Mock Adapter:** Tracks commanded state, duty cycle, and validates invalid state transitions.
+- **Real Adapter (not yet written):** will drive GPIO direction pins and LEDC PWM channels.
+- **Mock Adapter:** records commanded direction and duty and derives SYNTHETIC speed, current and stall status.
 
 ### 2.6. Five-Channel Encoder Interface (`hal_encoder_interface_t`)
 - **API Functions:** `init()`, `get_ticks(uint8_t motor_idx)`, `reset_ticks(uint8_t motor_idx)`, `get_velocity(uint8_t motor_idx)`.

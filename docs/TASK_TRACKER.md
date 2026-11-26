@@ -11,7 +11,7 @@
 
 | Module ID | Module Name | Scope & Deliverable | IMPLEMENTED | COMPILED | SOFTWARE TESTED | SIMULATION TESTED | Evidence / Notes |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **MOD-01** | **Hardware Abstraction Layer & Mock Suite** | 10 HAL interfaces (`include/hal/`), 9 dispatchers (`src/hal/`), 9 mock adapters (`src/mock/`) | **COMPLETED** | **COMPLETED** (Target: RISC-V & Xtensa) | **COMPLETED** (29 HAL tests passed) | **COMPLETED** (Mock scenario simulation verified) | Cross-compiled with zero warnings via `riscv32-esp-elf-gcc` & `xtensa-esp32-elf-gcc`. All 29 unit tests passed. |
+| **MOD-01** | **Hardware Abstraction Layer & Mock Suite** | 10 HAL interfaces (`include/hal/`), 9 dispatchers (`src/hal/`), 9 mock adapters (`src/mock/`) | **COMPLETED** | **COMPLETED** (Target: RISC-V & Xtensa) | **COMPLETED** (native C: `tests/test_c_hal_suite.c` 429/429; motor module `test_motor_control.c` 124/124) | **PARTIAL** (mock scenarios only; no dynamic simulation model) | Cross-compiled with zero warnings via `riscv32-esp-elf-gcc` & `xtensa-esp32-elf-gcc`. Python files are behavioural models (34/34), not C tests. Run: `tools/build_and_test.ps1`. Motor package: `modules/motor_control/`. |
 | **MOD-02** | **Hardware Configuration System** | Central config structures (`include/config/system_config.h`, `src/config/system_config.c`), template | **COMPLETED** | **COMPLETED** (Target: RISC-V & Xtensa) | **COMPLETED** (5 config tests passed) | **COMPLETED** (Config validation verified) | Validates all bounds; isolates unconfirmed parameters with `TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED`. |
 
 ---

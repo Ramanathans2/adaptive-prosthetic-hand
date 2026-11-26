@@ -1,0 +1,93 @@
+=== MOTOR CONTROL DEMO (real HAL + mock driver, SYNTHETIC data) ===
+
+[1] Initialisation
+  hal_motor_register_driver(mock)                  -> HAL_OK
+  hal_motor_init(0, {20000 Hz, 8 bit, 95 %})       -> HAL_OK
+  hal_motor_init(1, {20000 Hz, 8 bit, 95 %})       -> HAL_OK
+  hal_motor_init(2, {20000 Hz, 8 bit, 95 %})       -> HAL_OK
+  hal_motor_init(3, {20000 Hz, 8 bit, 95 %})       -> HAL_OK
+  hal_motor_init(4, {20000 Hz, 8 bit, 95 %})       -> HAL_OK
+  duty ceiling = floor(255 * 95 / 100) = 242 counts
+
+[2] Five independent channels (different command per finger)
+  hal_motor_set_speed(0, FORWARD, 64)              -> HAL_OK
+  hal_motor_set_speed(1, REVERSE, 96)              -> HAL_OK
+  hal_motor_set_speed(2, FORWARD, 128)             -> HAL_OK
+  hal_motor_set_speed(3, REVERSE, 160)             -> HAL_OK
+  hal_motor_set_speed(4, FORWARD, 192)             -> HAL_OK
+    ch0 Thumb  dir=FORWARD duty= 64 ( 25.1%) status=RUNNING speed=  30.12 rpm current=  62.0 mA
+    ch1 Index  dir=REVERSE duty= 96 ( 37.6%) status=RUNNING speed= -45.18 rpm current=  78.0 mA
+    ch2 Middle dir=FORWARD duty=128 ( 50.2%) status=RUNNING speed=  60.24 rpm current=  94.0 mA
+    ch3 Ring   dir=REVERSE duty=160 ( 62.7%) status=RUNNING speed= -75.29 rpm current= 110.0 mA
+    ch4 Pinky  dir=FORWARD duty=192 ( 75.3%) status=RUNNING speed=  90.35 rpm current= 126.0 mA
+
+[3] Forward direction (Index finger closes)
+  hal_motor_set_speed(1, FORWARD, 128)             -> HAL_OK
+    ch1 Index  dir=FORWARD duty=128 ( 50.2%) status=RUNNING speed=  60.24 rpm current=  94.0 mA
+
+[4] Reverse direction (Index finger opens)
+  hal_motor_set_speed(1, REVERSE, 128)             -> HAL_OK
+    ch1 Index  dir=REVERSE duty=128 ( 50.2%) status=RUNNING speed= -60.24 rpm current=  94.0 mA
+
+[5] Stop: coast (free-wheel) vs brake (short motor terminals)
+  hal_motor_stop(1, false)  /* coast */            -> HAL_OK
+    ch1 Index  dir=COAST   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+  hal_motor_stop(1, true)   /* brake */            -> HAL_OK
+    ch1 Index  dir=BRAKE   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+
+[6] PWM duty-cycle changes (Middle finger, forward ramp)
+  hal_motor_set_speed(2, FORWARD, 0)               -> HAL_OK
+    ch2 Middle dir=FORWARD duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+  hal_motor_set_speed(2, FORWARD, 64)              -> HAL_OK
+    ch2 Middle dir=FORWARD duty= 64 ( 25.1%) status=RUNNING speed=  30.12 rpm current=  62.0 mA
+  hal_motor_set_speed(2, FORWARD, 128)             -> HAL_OK
+    ch2 Middle dir=FORWARD duty=128 ( 50.2%) status=RUNNING speed=  60.24 rpm current=  94.0 mA
+  hal_motor_set_speed(2, FORWARD, 192)             -> HAL_OK
+    ch2 Middle dir=FORWARD duty=192 ( 75.3%) status=RUNNING speed=  90.35 rpm current= 126.0 mA
+  hal_motor_set_speed(2, FORWARD, 242)             -> HAL_OK
+    ch2 Middle dir=FORWARD duty=242 ( 94.9%) status=RUNNING speed= 113.88 rpm current= 151.0 mA
+
+[7] Maximum duty-cycle enforcement (ceiling 242)
+  hal_motor_set_speed(2, FORWARD, 242)             -> HAL_OK
+  hal_motor_set_speed(2, FORWARD, 243)             -> HAL_ERR_OUT_OF_RANGE
+  hal_motor_set_pwm(2, 255)                        -> HAL_ERR_OUT_OF_RANGE
+  channel state after the rejected commands (still 242):
+    ch2 Middle dir=FORWARD duty=242 ( 94.9%) status=RUNNING speed= 113.88 rpm current= 151.0 mA
+
+[8] Invalid channel (only 0..4 exist)
+  hal_motor_set_speed(5, FORWARD, 100)             -> HAL_ERR_INVALID_ARG
+  hal_motor_stop(255, true)                        -> HAL_ERR_INVALID_ARG
+  hal_motor_init(7, &cfg)                          -> HAL_ERR_INVALID_ARG
+
+[9] Invalid direction (enum value outside 0..3)
+  hal_motor_set_direction(3, (motor_direction_t)4) -> HAL_ERR_INVALID_ARG
+  hal_motor_set_speed(3, (motor_direction_t)9, 50) -> HAL_ERR_INVALID_ARG
+  channel state after the rejected commands (unchanged):
+    ch3 Ring   dir=FORWARD duty=100 ( 39.2%) status=RUNNING speed=  47.06 rpm current=  80.0 mA
+
+[10] Error handling: stall, uninitialised channel, bad configuration
+  mock_motor_inject_stall(4, true)  /* SYNTHETIC fault */ -> HAL_OK
+  hal_motor_get_status(4) reports STALL
+    ch4 Pinky  dir=FORWARD duty=150 ( 58.8%) status=STALL   speed=   0.00 rpm current= 950.0 mA
+  mock_motor_inject_stall(4, false)                -> HAL_OK
+    ch4 Pinky  dir=FORWARD duty=150 ( 58.8%) status=RUNNING speed=  70.59 rpm current= 105.0 mA
+  hal_motor_deinit(0)                              -> HAL_OK
+  hal_motor_set_pwm(0, 50)   /* after deinit */    -> HAL_ERR_NOT_INITIALIZED
+  hal_motor_init(0, {.., max_duty_percent=120})    -> HAL_ERR_INVALID_ARG
+  hal_motor_init(0, &cfg)    /* recover */         -> HAL_OK
+
+[11] Safe shutdown
+  hal_motor_stop_all(true)   /* brake all */       -> HAL_OK
+    ch0 Thumb  dir=BRAKE   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+    ch1 Index  dir=BRAKE   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+    ch2 Middle dir=BRAKE   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+    ch3 Ring   dir=BRAKE   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+    ch4 Pinky  dir=BRAKE   duty=  0 (  0.0%) status=IDLE    speed=   0.00 rpm current=   0.0 mA
+  hal_motor_deinit(0)                              -> HAL_OK
+  hal_motor_deinit(1)                              -> HAL_OK
+  hal_motor_deinit(2)                              -> HAL_OK
+  hal_motor_deinit(3)                              -> HAL_OK
+  hal_motor_deinit(4)                              -> HAL_OK
+  hal_motor_set_speed(2, FORWARD, 10) /* after shutdown */ -> HAL_ERR_NOT_INITIALIZED
+
+=== DEMO COMPLETE ===

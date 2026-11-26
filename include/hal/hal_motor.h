@@ -1,9 +1,19 @@
 /**
- * @file hal_motor.h
- * @brief Hardware Abstraction Layer interface for 5-channel motor control
- * 
- * Compatible with 3x L293D dual H-bridge motor drivers controlling 5 DC motors.
- * Channel 6 is held disabled in hardware.
+ * @file    hal_motor.h
+ * @module  Motor Control (MOD-07): public HAL interface (part of MOD-01)
+ * @brief   Hardware-independent API for 5 finger DC motors.
+ *
+ * Intended hardware: 3x L293D dual H-bridges driving 5x N20 geared motors;
+ * the 6th H-bridge is unused and held disabled in hardware.
+ * Channel map: 0 Thumb, 1 Index, 2 Middle, 3 Ring, 4 Pinky.
+ *
+ * The direction comments below give the intended L293D input levels
+ * (xA = IN1, yA = IN2 of one H-bridge) while its enable pin carries the PWM.
+ * They are a design intent, NOT a verified circuit. See
+ * modules/motor_control/HARDWARE_CONNECTIONS.md.
+ *
+ * All functions return hal_status_t (HAL_OK = 0, negative = error).
+ * Docs: modules/motor_control/README.md
  */
 
 #ifndef HAL_MOTOR_H

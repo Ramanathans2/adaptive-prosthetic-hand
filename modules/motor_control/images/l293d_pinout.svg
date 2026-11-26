@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 400" width="620" height="400" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>L293D DIP-16 pinout (per TI datasheet SLRS008) with the two H-bridges of one IC</title>
+  <rect width="620" height="400" fill="#ffffff"/>
+  <!-- Package -->
+  <rect x="230" y="30" width="160" height="320" rx="6" fill="#f2f2f2" stroke="#222" stroke-width="2"/>
+  <path d="M295,30 a15,15 0 0 0 30,0" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="310" y="195" text-anchor="middle" font-weight="bold" fill="#111">L293D</text>
+  <text x="310" y="212" text-anchor="middle" fill="#555" font-size="11">top view</text>
+
+  <!-- Left pins 1..8 (y = 50 + 40*(n-1)) -->
+  <g fill="#111">
+    <text x="222" y="54" text-anchor="end">1  1,2EN</text>
+    <text x="222" y="94" text-anchor="end">2  1A</text>
+    <text x="222" y="134" text-anchor="end">3  1Y</text>
+    <text x="222" y="174" text-anchor="end">4  GND</text>
+    <text x="222" y="214" text-anchor="end">5  GND</text>
+    <text x="222" y="254" text-anchor="end">6  2Y</text>
+    <text x="222" y="294" text-anchor="end">7  2A</text>
+    <text x="222" y="334" text-anchor="end">8  VCC2</text>
+  </g>
+  <!-- Right pins 16..9 -->
+  <g fill="#111">
+    <text x="398" y="54">VCC1  16</text>
+    <text x="398" y="94">4A  15</text>
+    <text x="398" y="134">4Y  14</text>
+    <text x="398" y="174">GND  13</text>
+    <text x="398" y="214">GND  12</text>
+    <text x="398" y="254">3Y  11</text>
+    <text x="398" y="294">3A  10</text>
+    <text x="398" y="334">3,4EN  9</text>
+  </g>
+
+  <!-- Bridge A annotation (left) -->
+  <rect x="8" y="36" width="122" height="300" rx="4" fill="none" stroke="#1f5fbf" stroke-dasharray="5 4"/>
+  <text x="14" y="58" fill="#1f5fbf" font-size="12">H-bridge A</text>
+  <text x="14" y="76" fill="#333" font-size="11">EN  pin 1  (PWM)</text>
+  <text x="14" y="92" fill="#333" font-size="11">IN1 pin 2</text>
+  <text x="14" y="108" fill="#333" font-size="11">IN2 pin 7</text>
+  <text x="14" y="124" fill="#333" font-size="11">M+  pin 3</text>
+  <text x="14" y="140" fill="#333" font-size="11">M-  pin 6</text>
+  <text x="14" y="320" fill="#b00" font-size="11">VCC2 = motor supply</text>
+
+  <!-- Bridge B annotation (right) -->
+  <rect x="490" y="36" width="122" height="300" rx="4" fill="none" stroke="#1f5fbf" stroke-dasharray="5 4"/>
+  <text x="496" y="58" fill="#1f5fbf" font-size="12">H-bridge B</text>
+  <text x="496" y="76" fill="#333" font-size="11">EN  pin 9  (PWM)</text>
+  <text x="496" y="92" fill="#333" font-size="11">IN1 pin 10</text>
+  <text x="496" y="108" fill="#333" font-size="11">IN2 pin 15</text>
+  <text x="496" y="124" fill="#333" font-size="11">M+  pin 11</text>
+  <text x="496" y="140" fill="#333" font-size="11">M-  pin 14</text>
+  <text x="496" y="320" fill="#b00" font-size="11">VCC1 = 5 V logic</text>
+
+  <text x="310" y="378" text-anchor="middle" fill="#444" font-size="12">GND pins 4, 5, 12, 13 also conduct heat to the PCB copper.</text>
+  <text x="310" y="394" text-anchor="middle" fill="#444" font-size="12">L293D "EN" = driver ENABLE. It is NOT the N20 encoder output also labelled EN1/EN2.</text>
+</svg>

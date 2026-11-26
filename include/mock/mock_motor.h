@@ -1,6 +1,16 @@
 /**
- * @file mock_motor.h
- * @brief Desktop mock adapter for 5-Channel Motor Driver (3x L293D)
+ * @file    mock_motor.h
+ * @module  Motor Control (MOD-07): desktop mock driver API (part of MOD-01)
+ * @brief   Test-only controls for the simulated 5-channel motor driver.
+ *
+ *   mock_motor_get_interface()    driver vtable to pass to hal_motor_register_driver()
+ *   mock_motor_get_channel_state  read what the "hardware" was told + synthetic speed/current
+ *   mock_motor_inject_stall       force a stall (status STALL, 0 RPM, 950 mA synthetic)
+ *   mock_motor_step_physics       integrate shaft position by dt seconds (kinematic only)
+ *   mock_motor_reset              clear all channels (does not touch HAL init state)
+ *
+ * All speeds, currents and positions are SYNTHETIC; see src/mock/mock_motor.c.
+ * Docs: modules/motor_control/README.md
  */
 
 #ifndef MOCK_MOTOR_H

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>PWM duty cycle: 25 %, 50 % and 95 % (242/255) at the same period T</title>
+  <rect width="640" height="300" fill="#ffffff"/>
+  <!-- Period marker on the first waveform -->
+  <line x1="80" y1="18" x2="200" y2="18" stroke="#555" stroke-width="1"/>
+  <line x1="80" y1="13" x2="80" y2="23" stroke="#555"/>
+  <line x1="200" y1="13" x2="200" y2="23" stroke="#555"/>
+  <text x="140" y="14" text-anchor="middle" fill="#333">period T = 1 / f_PWM (50 us at 20 kHz)</text>
+
+  <!-- 25 % : on for 30 of 120 px -->
+  <text x="10" y="60" fill="#111">25 %</text>
+  <text x="10" y="76" fill="#666" font-size="11">duty 64</text>
+  <path d="M80,70 V40 H110 V70 H200 V40 H230 V70 H320 V40 H350 V70 H440 V40 H470 V70 H560" fill="none" stroke="#1f5fbf" stroke-width="2"/>
+  <line x1="80" y1="62.5" x2="560" y2="62.5" stroke="#d9480f" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- 50 % : on for 60 of 120 px -->
+  <text x="10" y="140" fill="#111">50 %</text>
+  <text x="10" y="156" fill="#666" font-size="11">duty 128</text>
+  <path d="M80,150 V120 H140 V150 H200 V120 H260 V150 H320 V120 H380 V150 H440 V120 H500 V150 H560" fill="none" stroke="#1f5fbf" stroke-width="2"/>
+  <line x1="80" y1="135" x2="560" y2="135" stroke="#d9480f" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- 95 % (242/255 = 94.9 %) : on for 114 of 120 px -->
+  <text x="10" y="220" fill="#111">95 %</text>
+  <text x="10" y="236" fill="#666" font-size="11">duty 242</text>
+  <path d="M80,230 V200 H194 V230 H200 V200 H314 V230 H320 V200 H434 V230 H440 V200 H554 V230 H560" fill="none" stroke="#1f5fbf" stroke-width="2"/>
+  <line x1="80" y1="201.5" x2="560" y2="201.5" stroke="#d9480f" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- Legend -->
+  <line x1="80" y1="265" x2="110" y2="265" stroke="#1f5fbf" stroke-width="2"/>
+  <text x="116" y="269" fill="#111">enable (EN) pin: ON = supply applied, OFF = motor free-wheels</text>
+  <line x1="80" y1="285" x2="110" y2="285" stroke="#d9480f" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="116" y="289" fill="#111">average applied voltage = duty x V_motor (ideal, ignoring driver drop)</text>
+</svg>

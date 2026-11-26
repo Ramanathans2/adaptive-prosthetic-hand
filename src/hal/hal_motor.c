@@ -1,6 +1,25 @@
 /**
- * @file hal_motor.c
- * @brief 5-Channel Motor Hardware Abstraction Layer dispatcher
+ * @file    hal_motor.c
+ * @module  Motor Control (MOD-07): HAL dispatcher (part of MOD-01)
+ * @brief   Validates every motor command, then forwards it to the registered driver.
+ *
+ * Responsibilities:
+ *   - Hold the one registered driver (mock on PC; real ESP32-C6 adapter: NOT YET WRITTEN).
+ *   - Track which of the 5 channels are initialised.
+ *   - Reject, before any hardware is touched:
+ *       bad channel (>= 5) / NULL pointer / unknown direction -> HAL_ERR_INVALID_ARG
+ *       duty above the channel's max_duty_percent ceiling     -> HAL_ERR_OUT_OF_RANGE
+ *       no driver / channel not initialised                   -> HAL_ERR_NOT_INITIALIZED
+ *   - Provide fallbacks (set_speed, stop, stop_all, get_status) when a driver
+ *     omits optional functions.
+ *
+ * Duty ceiling: max_raw = floor((2^bits - 1) * max_duty_percent / 100)
+ *               e.g. 8-bit, 95 % -> 242 counts.
+ * Hardware assumptions: 5 channels on 3x L293D (6th bridge unused). Pins come
+ *   from config/hardware_config_template.h; all are TODO (EQ-1, EQ-4).
+ * Usage: register_driver -> init(ch) for ch 0..4 -> set_speed / set_direction /
+ *        set_pwm / stop / stop_all / get_status -> deinit(ch).
+ * Docs:  modules/motor_control/README.md
  */
 
 #include "hal/hal_motor.h"
