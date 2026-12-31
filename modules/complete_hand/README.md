@@ -44,7 +44,7 @@ One contraction closes the hand and the next one opens it, so the user can relax
 | card | thumb and index | 2 N |
 | nothing, unsure or no camera | all, gentle | 3 N |
 
-These are starting values, not measured ones.
+These are starting values, not measured ones. Details: [grip selection, holding and motor management](GRIP_CONTROL.md).
 
 **The hand stops and stays stopped** on: emergency switch, too much force, a blocked or wrongly wired finger, lost force sensor, or low battery. Losing the camera or the EMG signal is only a warning, because opening the hand could drop the object.
 
