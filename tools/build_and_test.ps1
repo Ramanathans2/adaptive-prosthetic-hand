@@ -7,12 +7,15 @@
     1. Tool discovery (Python, Zig, ESP32 cross-compilers)
     2. Native Windows C build + run of tests/test_c_hal_suite.c        (required)
     3. Native C build + run of the motor_control module tests          (required)
-    4. Native C build + run of the motor_control demos, compared with
-       modules/motor_control/expected_output/*.txt                     (required)
+    3b.Native C build + run of the emg_processing module tests         (required)
+    4. Native C build + run of the motor_control and emg_processing
+       demos; stdout and CSV outputs compared with each module's
+       expected_output/ files                                          (required)
+       EMG SVG plots redrawn from the C output                         (supplementary)
     5. ESP32-C6 (RISC-V) and ESP32-CAM (Xtensa) object compilation of
        every src/**/*.c                                                (required if the compiler is found, otherwise SKIP)
     6. Python behavioural-model tests (supplementary, do NOT test the C code)
-    7. Markdown link check + API-name check for the motor_control docs (required)
+    7. Markdown link check + API-name check for all module docs        (required)
 
   Exit code 0 = every required step passed. Exit code 1 = at least one required step failed.
 
@@ -20,7 +23,7 @@
   They are NOT ESP32 builds. Step 5 produces object files only; no firmware image is linked.
 
 .PARAMETER UpdateExpected
-  Rewrite modules/motor_control/expected_output/*.txt from the current demo output
+  Rewrite every module's expected_output/ files from the current demo output
   instead of comparing. Use only after reviewing a deliberate behaviour change.
 
 .PARAMETER SkipCross
@@ -105,6 +108,9 @@ $NativeFlags = @('cc', '-target', 'x86_64-windows-gnu', '-std=c99', '-O0',
                  '-fsanitize=undefined', '-fsanitize-trap=undefined', '-Iinclude')
 $AllSrc   = @(Get-ChildItem -Path 'src' -Recurse -Filter '*.c' | Sort-Object FullName | ForEach-Object { $_.FullName })
 $MotorSrc = @('src\hal\hal_motor.c', 'src\mock\mock_motor.c')
+$EmgSrc   = @(Get-ChildItem -Path 'src\emg' -Filter '*.c' | Sort-Object Name | ForEach-Object { $_.FullName }) +
+            @('src\hal\hal_emg.c', 'src\mock\mock_emg.c', 'src\config\system_config.c', 'modules\emg_processing\simulation\emg_synth.c')
+$NativeFlags += @('-Imodules\emg_processing\simulation')
 
 function Build-Native([string]$Name, [string[]]$Sources) {
     $exe = Join-Path $HostDir "$Name.exe"
@@ -141,38 +147,75 @@ if ($ZigOk) {
         else { Add-Result 'run test_motor_control' 'FAIL' ("exit {0}; {1}; {2}" -f $r.Code, $summary, (($r.Out | Where-Object { $_ -match 'FAIL' }) -join ' | ')) }
     }
 
-    Write-Host "== 4. Motor control demos vs expected output ==" -ForegroundColor Cyan
-    $ExpectedDir = 'modules\motor_control\expected_output'
-    New-Item -ItemType Directory -Force $ExpectedDir | Out-Null
+    Write-Host "== 3b. EMG processing module tests (native) ==" -ForegroundColor Cyan
+    $exe = Build-Native 'test_emg_processing' (@('modules\emg_processing\tests\test_emg_processing.c') + $EmgSrc)
+    if ($exe) {
+        $r = Invoke-Tool $exe @()
+        $summary = ($r.Out | Where-Object { $_ -match '^CHECKS:' }) -join ''
+        if ($r.Code -eq 0) { Add-Result 'run test_emg_processing' 'PASS' $summary }
+        else { Add-Result 'run test_emg_processing' 'FAIL' ("exit {0}; {1}; {2}" -f $r.Code, $summary, (($r.Out | Where-Object { $_ -match 'FAIL' }) -join ' | ')) }
+    }
+
+    Write-Host "== 4. Module demos vs expected output ==" -ForegroundColor Cyan
+    # Each demo: stdout is compared with <ExpDir>\<Name>.txt; every file in Files
+    # (written by the demo into build\host\out\<Name>) with <ExpDir>\<file>.
     $demos = @(
-        @{ Name = 'motor_demo';            Src = 'modules\motor_control\simulation\motor_demo.c' },
-        @{ Name = 'finger_close_open_sim'; Src = 'modules\motor_control\simulation\finger_close_open_sim.c' },
-        @{ Name = 'basic_usage';           Src = 'modules\motor_control\examples\basic_usage.c' }
+        @{ Name = 'motor_demo';            ExpDir = 'modules\motor_control\expected_output';  Files = @();
+           Src = @('modules\motor_control\simulation\motor_demo.c') + $MotorSrc },
+        @{ Name = 'finger_close_open_sim'; ExpDir = 'modules\motor_control\expected_output';  Files = @();
+           Src = @('modules\motor_control\simulation\finger_close_open_sim.c') + $MotorSrc },
+        @{ Name = 'basic_usage';           ExpDir = 'modules\motor_control\expected_output';  Files = @();
+           Src = @('modules\motor_control\examples\basic_usage.c') + $MotorSrc },
+        @{ Name = 'emg_demo';              ExpDir = 'modules\emg_processing\expected_output'; Files = @('emg_demo_rest.csv', 'emg_demo_activity.csv');
+           Src = @('modules\emg_processing\simulation\emg_demo.c') + $EmgSrc },
+        @{ Name = 'basic_emg_usage';       ExpDir = 'modules\emg_processing\expected_output'; Files = @();
+           Src = @('modules\emg_processing\examples\basic_emg_usage.c') + $EmgSrc }
     )
     foreach ($d in $demos) {
-        $exe = Build-Native $d.Name (@($d.Src) + $MotorSrc)
+        New-Item -ItemType Directory -Force $d.ExpDir | Out-Null
+        $exe = Build-Native $d.Name $d.Src
         if (-not $exe) { continue }
-        $r = Invoke-Tool $exe @()
+        $outDir = Join-Path $HostDir ("out\" + $d.Name)
+        if (Test-Path $outDir) { Remove-Item $outDir -Recurse -Force }
+        New-Item -ItemType Directory -Force $outDir | Out-Null
+        $runArgs = @(); if ($d.Files.Count -gt 0) { $runArgs = @($outDir) }
+        $r = Invoke-Tool $exe $runArgs
         if ($r.Code -ne 0) { Add-Result "run $($d.Name)" 'FAIL' "exit $($r.Code)"; continue }
-        $actual = Normalize-Text $r.Out
-        $expFile = Join-Path $ExpectedDir "$($d.Name).txt"
-        if ($UpdateExpected) {
-            [System.IO.File]::WriteAllText((Join-Path $Root $expFile), $actual + "`n", (New-Object System.Text.UTF8Encoding($false)))
-            Add-Result "run $($d.Name)" 'UPDATED' "rewrote $expFile ($($r.Out.Count) lines)"
-        } elseif (-not (Test-Path $expFile)) {
-            Add-Result "run $($d.Name)" 'FAIL' "missing $expFile (run with -UpdateExpected after review)"
-        } else {
-            $expected = Normalize-Text (Get-Content $expFile)
-            if ($expected -ceq $actual) { Add-Result "run $($d.Name)" 'PASS' "output identical to $expFile ($($r.Out.Count) lines)" }
-            else {
-                $a = $actual -split "`n"; $e = $expected -split "`n"; $i = 0
-                while ($i -lt [Math]::Min($a.Count, $e.Count) -and $a[$i] -ceq $e[$i]) { $i++ }
-                Add-Result "run $($d.Name)" 'FAIL' ("output differs from {0} at line {1}" -f $expFile, ($i + 1))
+        $pairs = @(@{ Label = 'stdout'; Lines = $r.Out; Exp = (Join-Path $d.ExpDir "$($d.Name).txt") })
+        foreach ($f in $d.Files) {
+            $produced = Join-Path $outDir $f
+            $lines = @(); if (Test-Path $produced) { $lines = @(Get-Content $produced) }
+            $pairs += @{ Label = $f; Lines = $lines; Exp = (Join-Path $d.ExpDir $f) }
+        }
+        foreach ($pr in $pairs) {
+            $step = "run $($d.Name) [$($pr.Label)]"
+            if ($pr.Lines.Count -eq 0) { Add-Result $step 'FAIL' 'no output produced'; continue }
+            $actual = Normalize-Text $pr.Lines
+            if ($UpdateExpected) {
+                [System.IO.File]::WriteAllText((Join-Path $Root $pr.Exp), $actual + "`n", (New-Object System.Text.UTF8Encoding($false)))
+                Add-Result $step 'UPDATED' "rewrote $($pr.Exp) ($($pr.Lines.Count) lines)"
+            } elseif (-not (Test-Path $pr.Exp)) {
+                Add-Result $step 'FAIL' "missing $($pr.Exp) (run with -UpdateExpected after review)"
+            } else {
+                $expected = Normalize-Text (Get-Content $pr.Exp)
+                if ($expected -ceq $actual) { Add-Result $step 'PASS' "identical to $($pr.Exp) ($($pr.Lines.Count) lines)" }
+                else {
+                    $a = $actual -split "`n"; $e = $expected -split "`n"; $i = 0
+                    while ($i -lt [Math]::Min($a.Count, $e.Count) -and $a[$i] -ceq $e[$i]) { $i++ }
+                    Add-Result $step 'FAIL' ("differs from {0} at line {1}" -f $pr.Exp, ($i + 1))
+                }
             }
         }
     }
+
+    # Plots are a visual aid drawn FROM the C output (supplementary, not a test).
+    if ($Py -and (Test-Path (Join-Path $HostDir 'out\emg_demo\emg_demo_activity.csv'))) {
+        $pl = Invoke-Tool $Py @('-I', 'modules\emg_processing\simulation\plot_emg.py', (Join-Path $HostDir 'out\emg_demo'), 'modules\emg_processing\images')
+        if ($pl.Code -eq 0) { Add-Result 'emg plots (SVG)' 'PASS' ($pl.Out -join ' ') $false }
+        else { Add-Result 'emg plots (SVG)' 'FAIL' ("plot script exit {0}" -f $pl.Code) $false }
+    }
 } else {
-    foreach ($s in @('run test_c_hal_suite', 'run test_motor_control', 'run motor demos')) {
+    foreach ($s in @('run test_c_hal_suite', 'run test_motor_control', 'run test_emg_processing', 'run module demos')) {
         Add-Result $s 'FAIL' 'not run: Zig unavailable (required for native C tests)'
     }
 }
@@ -214,11 +257,11 @@ if ($Py) {
 } else { Add-Result 'python behavioural models' 'SKIP' 'no Python' $false }
 
 # ---------------------------------------------------------------------------
-# 7. Documentation checks (motor_control pilot)
+# 7. Documentation checks (module packages + related docs)
 # ---------------------------------------------------------------------------
 Write-Host "== 7. Documentation checks ==" -ForegroundColor Cyan
-$docFiles = @(Get-ChildItem -Path 'modules\motor_control' -Recurse -Filter '*.md') +
-            @(Get-Item 'docs\modules\motor_interface.md', 'docs\ELECTRONICS_DECISION_SHEET.md') +
+$docFiles = @(Get-ChildItem -Path 'modules' -Recurse -Filter '*.md') +
+            @(Get-Item 'docs\modules\motor_interface.md', 'docs\modules\emg_interface.md', 'docs\ELECTRONICS_DECISION_SHEET.md') +
             @(Get-ChildItem -Path 'docs\decisions' -Filter '*.md' -ErrorAction SilentlyContinue)
 $broken = @(); $linkCount = 0
 foreach ($md in $docFiles) {
@@ -235,18 +278,21 @@ foreach ($md in $docFiles) {
 if ($broken.Count -eq 0) { Add-Result 'doc links' 'PASS' "$linkCount relative links in $($docFiles.Count) files resolve" }
 else { Add-Result 'doc links' 'FAIL' ("broken: " + ($broken -join '; ')) }
 
-# Every hal_motor_* / mock_motor_* name used in the docs must exist in the real headers or sources.
-$api = (@('include\hal\hal_motor.h', 'include\mock\mock_motor.h', 'src\hal\hal_motor.c', 'src\mock\mock_motor.c') |
-        ForEach-Object { [IO.File]::ReadAllText((Join-Path $Root $_)) }) -join "`n"
+# Every API-style name used in the docs must exist in the real headers or sources.
+$codeFiles = @(Get-ChildItem -Path 'include', 'src' -Recurse -Include '*.h', '*.c') +
+             @(Get-ChildItem -Path 'modules' -Recurse -Include '*.h', '*.c')
+$api = ($codeFiles | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
+$apiPattern = '\b((?:hal|mock)_(?:motor|emg)_[a-z0-9_]+|emg_(?:acq|biquad|window|quality|pipeline|synth|rectify)[a-z0-9_]*)\b'
 $unknown = @()
 foreach ($md in $docFiles) {
     $text = [IO.File]::ReadAllText($md.FullName)
-    foreach ($m in [regex]::Matches($text, '\b(hal_motor_[a-z_]+|mock_motor_[a-z_]+)\b')) {
+    foreach ($m in [regex]::Matches($text, $apiPattern)) {
         $n = $m.Groups[1].Value
+        if ($n.EndsWith('_')) { continue }   # family prefix such as emg_window_* in prose
         if ($api -notmatch ('\b' + [regex]::Escape($n) + '\b') -and $unknown -notcontains $n) { $unknown += $n }
     }
 }
-if ($unknown.Count -eq 0) { Add-Result 'doc API names' 'PASS' 'every hal_motor_* / mock_motor_* name in the docs exists in the real code' }
+if ($unknown.Count -eq 0) { Add-Result 'doc API names' 'PASS' 'every motor / EMG API name in the docs exists in the real code' }
 else { Add-Result 'doc API names' 'FAIL' ("unknown names: " + ($unknown -join ', ')) }
 
 # ---------------------------------------------------------------------------

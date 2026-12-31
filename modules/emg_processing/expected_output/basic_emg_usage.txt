@@ -1,0 +1,14 @@
+t[ms] scenario     envelope(RMS)
+   50 RESTING           1.198
+  100 RESTING           3.989
+  150 RESTING           3.985
+  200 RESTING           2.785
+  250 RESTING           3.224
+  300 RESTING           4.549
+  350 CONTRACTION     200.046
+  400 CONTRACTION     245.938
+  450 CONTRACTION     262.560
+  500 CONTRACTION     297.007
+  550 CONTRACTION     304.183
+  600 CONTRACTION     285.675
+shutdown ok

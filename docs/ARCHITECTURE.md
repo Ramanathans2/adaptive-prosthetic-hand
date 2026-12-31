@@ -70,9 +70,11 @@ To isolate algorithms from physical hardware and provide comprehensive testing s
 ```
 
 ### 2.1. NPG Lite EMG Acquisition Interface (`hal_emg_interface_t`)
-- **API Functions:** `init()`, `read_raw()`, `read_voltage_mv()`, `set_sampling_rate()`.
-- **Real Adapter:** Samples NPG Lite EMG frontend ADC channel using timer-driven DMA/interrupts.
-- **Mock Adapter:** Generates synthetic EMG traces (baseline noise, 50 Hz powerline hum, rectified contraction bursts).
+- **Full module documentation:** [modules/emg_processing/README.md](../modules/emg_processing/README.md).
+- **Driver vtable:** `init(const emg_config_t *)`, `read_sample(emg_sample_t *)`, `get_status(emg_status_t *)`, `set_mode(emg_mode_t)`, `deinit()`. Public wrappers are `hal_emg_*` in `include/hal/hal_emg.h`. The interface is **single-channel**.
+- **Processing layer (MOD-03):** `include/emg/`, `src/emg/` (acquisition with validation and ring buffer, biquad HP/notch/LP, MAV/RMS envelope, signal quality, RAW/PRECONDITIONED pipeline).
+- **Real Adapter (not yet written, ESP-IDF):** hardware-timed sampling into a driver queue; fills `raw_counts`, `voltage_mv`, `timestamp_us`, `status`.
+- **Mock Adapter:** deterministic sinusoidal scenarios plus sample injection; timestamps follow the configured sampling rate.
 
 ### 2.2. ADS1115 Four-Channel Acquisition Interface (`hal_ads1115_interface_t`)
 - **API Functions:** `init()`, `configure_gain()`, `read_channel_raw(uint8_t ch)`, `read_channel_mv(uint8_t ch)`.

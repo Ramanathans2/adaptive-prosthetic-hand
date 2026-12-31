@@ -16,6 +16,18 @@ extern "C" {
 #include "hal_common.h"
 
 /**
+ * @brief Highest sampling rate representable with microsecond timestamps.
+ *
+ * emg_sample_t.timestamp_us has 1 us resolution, so above 1 MHz consecutive
+ * samples can share a timestamp. hal_emg_init() (before calling the driver),
+ * the mock driver, emg_acq_init(), the EMG pipeline and system_config_validate()
+ * reject rates above this limit with HAL_ERR_OUT_OF_RANGE (2026-11-26, audit
+ * defect D-D). No function signature or type of this interface changed.
+ * This is a SOFTWARE validation limit, not a hardware capability.
+ */
+#define HAL_EMG_MAX_SAMPLING_RATE_HZ 1000000u
+
+/**
  * @brief EMG signal acquisition mode
  */
 typedef enum {

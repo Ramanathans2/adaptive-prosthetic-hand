@@ -77,7 +77,8 @@ The `system_config_validate()` function evaluates all configuration records befo
 ```c
 hal_status_t system_config_validate(const system_config_t *config);
 ```
-- Rejects non-positive sampling rates or reference voltages.
+- Rejects non-positive sampling rates or reference voltages, and NaN/Inf in the EMG reference voltage, the servo angle limits and the safety thresholds (grip force, stall current).
+- Rejects EMG sampling rates above `HAL_EMG_MAX_SAMPLING_RATE_HZ` (1 000 000 Hz) with `HAL_ERR_OUT_OF_RANGE`. This is a **software validation limit** that follows from the 1 µs timestamp resolution. It is **not** a confirmed hardware capability or a measured performance guarantee; the rate the NPG Lite EMG interface can actually sustain is unconfirmed (EQ-2). The same limit is enforced by `hal_emg_init()`, the mock driver, `emg_acq_init()` and the EMG pipeline.
 - Rejects I2C addresses outside `0x48–0x4B`.
 - Rejects motor duty cycles $> 100\%$.
 - Rejects inverted servo travel limits (`min_angle >= max_angle`).

@@ -20,7 +20,7 @@
 
 | Req ID | Original Checklist Scope | Module ID | Hardware Component from Report | Source Deliverable | Testing Deliverable | Simulation Strategy | Status (Imp / Comp / SoftTest / SimTest) |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
-| **REQ-01** | EMG acquisition and filtering | `MOD-03` | NPG Lite EMG Interface (6 electrodes + 1 ref) | `src/emg_filter.c`, `include/emg_filter.h` | `tests/test_emg_filter.py` | Synthetic raw EMG + 50Hz hum injection | `PENDING (Phase 2)` |
+| **REQ-01** | EMG acquisition and filtering | `MOD-03` | NPG Lite EMG Interface (6 electrodes + 1 ref) | `src/emg/*.c`, `include/emg/*.h` | `modules/emg_processing/tests/test_emg_processing.c` (native C, 311/311 incl. audit regressions D-A..D-E and review follow-ups) | Deterministic synthetic EMG (bursts, 50/60 Hz, motion, HF noise, clipping, gaps) through mock → HAL → acquisition → DSP | `IMPLEMENTED / COMPILED / SOFTWARE TESTED / MOCK TESTED; SIMULATION PARTIAL; HW NOT TESTED (EQ-2)` |
 | **REQ-02** | EMG calibration & activation detection | `MOD-04` | NPG Lite EMG Interface | `src/emg_activation.c`, `include/emg_activation.h` | `tests/test_emg_activation.py` | Resting baseline vs contraction bursts | `PENDING (Phase 2)` |
 | **REQ-03** | 5 FSR sensor acquisition & calibration | `MOD-05` | 5x FSRs, 5x 10k dividers, ADS1115 (4ch) + Direct ADC (1ch) | `src/fsr_sensors.c`, `include/fsr_sensors.h` | `tests/test_fsr_sensors.py` | 5-channel simulated force load profiles | `PENDING (Phase 3)` |
 | **REQ-04** | Grip-force threshold & over-grip detection | `MOD-06` | 5x FSRs & Fingertip Contact Points | `src/grip_force.c`, `include/grip_force.h` | `tests/test_grip_force.py` | Simulated contact threshold & excessive force cutoff | `PENDING (Phase 3)` |

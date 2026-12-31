@@ -19,6 +19,10 @@ hal_status_t hal_emg_register_driver(const hal_emg_interface_t *driver) {
 hal_status_t hal_emg_init(const emg_config_t *config) {
     if (!s_driver) return HAL_ERR_NOT_INITIALIZED;
     if (!config) return HAL_ERR_INVALID_ARG;
+    /* Shared software limit (microsecond timestamps), enforced before any
+     * driver sees the configuration. Added 2026-11-26 (review of D-D);
+     * the signature is unchanged. */
+    if (config->sampling_rate_hz > HAL_EMG_MAX_SAMPLING_RATE_HZ) return HAL_ERR_OUT_OF_RANGE;
     hal_status_t res = s_driver->init(config);
     if (res == HAL_OK) s_initialized = true;
     return res;

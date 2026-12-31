@@ -91,7 +91,8 @@ hal_status_t system_config_validate(const system_config_t *config) {
     /* Validate EMG */
     /* isfinite() guards: NaN compares false against everything, so plain
      * "<= 0" / ">=" checks would silently accept NaN. */
-    if (config->emg.sampling_rate_hz == 0 || !isfinite(config->emg.reference_voltage_mv) ||
+    if (config->emg.sampling_rate_hz == 0 || config->emg.sampling_rate_hz > HAL_EMG_MAX_SAMPLING_RATE_HZ ||
+        !isfinite(config->emg.reference_voltage_mv) ||
         config->emg.reference_voltage_mv <= 0.0f) {
         return HAL_ERR_OUT_OF_RANGE;
     }
