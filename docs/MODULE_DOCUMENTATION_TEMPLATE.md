@@ -22,7 +22,7 @@ modules/<module_name>/
 └── images/                rendered diagrams; the editable source sits beside each image
 ```
 
-**Code location rule:** verified code stays in `src/` and `src/`. A module README links to it by path (e.g. [`src/hal/hal_motor.c`](../../src/hal/hal_motor.c)). It is not copied or moved. Module-specific code added in later phases may live in `modules/<name>/src` if approved.
+**Code location rule:** verified code stays in `src/`. A module README links to it by path (e.g. [`src/hal/hal_motor.c`](../../src/hal/hal_motor.c)). It is not copied or moved. Module-specific code added in later phases may live in `modules/<name>/src` if approved.
 
 Optional files are created only when they have content. No empty placeholder files.
 

@@ -26,25 +26,25 @@ The mock adapters emulate peripheral hardware behavior, error conditions, and ph
 
 ## 2. Executing Automated Host Unit Tests
 
-All unit tests are executed using Python 3.14:
+The C tests are run by `tools\build_and_test.ps1` (see the [main guide](../README.md)). The Python files below are behavioural models; they do not execute the C code:
 
 ```powershell
 # Run the master test runner
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" tests\run_all_hal_tests.py
+python tests\run_all_hal_tests.py
 ```
 
 ### Individual Test Suites
 ```powershell
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_emg.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_ads1115.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_adc_direct.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_motor.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_encoder.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_servo.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_camera.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_comm.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_hal_safety.py
-& "C:\Users\User\AppData\Local\Python\bin\python.exe" -m unittest tests/test_system_config.py
+python -m unittest tests/test_hal_emg.py
+python -m unittest tests/test_hal_ads1115.py
+python -m unittest tests/test_hal_adc_direct.py
+python -m unittest tests/test_hal_motor.py
+python -m unittest tests/test_hal_encoder.py
+python -m unittest tests/test_hal_servo.py
+python -m unittest tests/test_hal_camera.py
+python -m unittest tests/test_hal_comm.py
+python -m unittest tests/test_hal_safety.py
+python -m unittest tests/test_system_config.py
 ```
 
 ---
@@ -55,11 +55,11 @@ To verify target compilation compatibility against both hardware targets:
 
 ```powershell
 # RISC-V Compiler (Target: NPG Lite ESP32-C6)
-$rvGcc = "C:\Users\User\AppData\Local\Arduino15\packages\esp32\tools\esp-rv32\2601\bin\riscv32-esp-elf-gcc.exe"
+$rvGcc = "$env:LOCALAPPDATA\Arduino15\packages\esp32\tools\esp-rv32\2601\bin\riscv32-esp-elf-gcc.exe"
 & $rvGcc -std=c99 -Wall -Wextra -Isrc -c src/hal/*.c src/mock/*.c src/config/*.c
 
 # Xtensa Compiler (Target: ESP32-CAM)
-$xtGcc = "C:\Users\User\AppData\Local\Arduino15\packages\esp32\tools\esp-x32\2601\bin\xtensa-esp32-elf-gcc.exe"
+$xtGcc = "$env:LOCALAPPDATA\Arduino15\packages\esp32\tools\esp-x32\2601\bin\xtensa-esp32-elf-gcc.exe"
 & $xtGcc -std=c99 -Wall -Wextra -Isrc -c src/hal/*.c src/mock/*.c src/config/*.c
 ```
 

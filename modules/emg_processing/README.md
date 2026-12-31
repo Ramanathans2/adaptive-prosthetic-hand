@@ -92,7 +92,7 @@ Details and exact commands: [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 6. Source Code Explanation
 
-### 6.1 Files (authoritative code lives in `src/emg/` and `src/emg/`)
+### 6.1 Files (authoritative code lives in `src/emg/`)
 
 | Header | Source | Purpose |
 |---|---|---|

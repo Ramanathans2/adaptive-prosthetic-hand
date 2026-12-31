@@ -136,7 +136,7 @@ Marked in the code and docs as `TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED`. D
 
 ## H. Working rules for the next session
 
-- All commits under `Ramanathans2 <ramdeepan2@gmail.com>` (repository-local identity); no AI attribution or co-author lines.
+- All commits under the repository-local Git identity `Ramanathans2`; no AI attribution or co-author lines.
 - The user approves every commit and push beforehand.
 - No force-push, no history rewriting, no amending published commits.
 - Keep `backup-before-rewrite` untouched and unpublished.

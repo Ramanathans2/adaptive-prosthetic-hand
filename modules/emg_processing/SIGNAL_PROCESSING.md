@@ -1,7 +1,7 @@
 # EMG Processing: Signal-Processing Specification
 
 Part of the [emg_processing module](README.md). Background: [THEORY.md](THEORY.md).
-Every function named here is defined in `src/emg/` and `src/emg/`. The names are checked automatically against the code by `tools/build_and_test.ps1`.
+Every function named here is defined in `src/emg/`. The names are checked automatically against the code by `tools/build_and_test.ps1`.
 
 ---
 
