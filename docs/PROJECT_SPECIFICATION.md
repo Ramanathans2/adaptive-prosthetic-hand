@@ -1,8 +1,8 @@
 # Adaptive Prosthetic Hand - Software Project Specification
 
-**Document Version:** 1.2.0  
-**Status:** Approved Foundation / Active Development Directive  
-**Date:** 2026-11-25  
+**Document Version:** 1.3.0  
+**Status:** Software written; hardware validation pending  
+**Date:** 2026-11-25, requirement status updated 2026-12-31  
 **Primary Hardware Reference:** `Smart_Adaptive_Prosthetic_Hand_Complete_Project_Report.docx`  
 
 ---
@@ -38,30 +38,30 @@ Every hardware-dependent software module corresponds directly to a verified comp
 
 ## 3. Requirements Traceability Matrix
 
-The original project checklist is the **authoritative source of mandatory requirements**:
+The original project checklist is the **authoritative source of mandatory requirements**. The requirements and strategies are unchanged; the last column shows the status on 2026-12-31, with evidence in [TASK_TRACKER.md](TASK_TRACKER.md) and [TEST_RESULTS.md](TEST_RESULTS.md):
 
 | Req ID | Original Checklist Requirement | Target Module | Source Deliverable | Testing & Simulation Strategy | Status |
 | :---: | :--- | :---: | :--- | :--- | :---: |
-| **REQ-01** | EMG acquisition and filtering | `MOD-03` | `emg_filter.c/.h` | Unit tests with synthetic raw EMG; simulation with 50Hz hum injection | Pending |
-| **REQ-02** | EMG calibration & activation detection | `MOD-04` | `emg_activation.c/.h` | Unit tests for baseline learning; simulated contraction event sequence | Pending |
-| **REQ-03** | Five FSR sensor acquisition & calibration | `MOD-05` | `fsr_sensors.c/.h` | Unit tests for ADS1115 (4ch) + Direct ADC (1ch); simulated load ramps | Pending |
-| **REQ-04** | Grip-force threshold & over-grip detection | `MOD-06` | `grip_force.c/.h` | Unit tests for contact threshold & excessive force cutoff | Pending |
-| **REQ-05** | Five motor direction control | `MOD-07` | `motor_driver.c/.h` | Unit tests for L293D H-bridge states (FWD/REV/BRAKE/COAST) | Pending |
-| **REQ-06** | Motor PWM speed control | `MOD-07` | `motor_driver.c/.h` | Unit tests for PWM duty cycle ramps & frequency limits | Pending |
-| **REQ-07** | Encoder position and speed measurement | `MOD-08` | `encoder.c/.h` | Unit tests for 10-line quadrature pulse tracking & velocity derivation | Pending |
-| **REQ-08** | Closed-loop motor control | `MOD-09` | `closed_loop_pid.c/.h`| Unit tests for PID error response, anti-windup; simulated motor load physics | Pending |
-| **REQ-09** | Existing servo functionality & interface | `MOD-10` | `servo_interface.c/.h`| Unit tests for pulse timing & angle bounds; preserves completed servo logic | Pending |
-| **REQ-10** | ESP32-CAM image capture | `MOD-11` | `camera_driver.c/.h` | Unit tests for frame buffer acquisition; synthetic frame injection | Pending |
-| **REQ-11** | TinyML object recognition | `MOD-12` | `tinyml_vision.c/.h` | Unit tests for quantized neural inference; test image evaluation | Pending |
-| **REQ-12** | ESP32-CAM & main board communication | `MOD-13` | `comm_protocol.c/.h` | Unit tests for framing, checksums, timeout handling; packet loss simulation | Pending |
-| **REQ-13** | Complete integrated application firmware | `MOD-15` | `main_app.c/.h` | Master state machine coordination tests; simulated end-to-end grasp lifecycle | Pending |
-| **REQ-14** | Emergency motor stop & fault handling | `MOD-14` | `safety_supervisor.c/.h`| Unit tests for high-priority E-Stop latching; fault injection simulations | Pending |
-| **REQ-15** | Independent module test programs | `MOD-16` | `diagnostics/diag_*` | Standalone test firmware for electronics team physical validation | Pending |
-| **REQ-16** | Software simulation | `INFRA` | `sim/` | Hardware-independent dynamic hand simulation environment | Pending |
-| **REQ-17** | Automated testing | `INFRA` | `tests/` | Automated test runner with recorded assertion pass rates | Pending |
-| **REQ-18** | Integration testing at software level | `INFRA` | `tests/test_integration`| Simulated closed-loop grasp coordination linking vision, EMG, motors, FSRs | Pending |
-| **REQ-19** | Complete technical documentation | `DOCS` | `docs/` | Architecture, specification, hardware reference, integration guide | Active |
-| **REQ-20** | Backups & recovery instructions | `DOCS/REPO`| `docs/RECOVERY.md` | Tagged stable baselines, backup binaries, recovery flashing manual | Pending |
+| **REQ-01** | EMG acquisition and filtering | `MOD-03` | `src/emg/emg_acquisition.c`, `emg_biquad.c`, `emg_pipeline.c` | Unit tests with synthetic raw EMG; simulation with 50Hz hum injection | Software tested; hardware not tested |
+| **REQ-02** | EMG calibration & activation detection | `MOD-04` | `src/emg/emg_activation.c` | Unit tests for baseline learning; simulated contraction event sequence | Software tested; hardware not tested |
+| **REQ-03** | Five FSR sensor acquisition & calibration | `MOD-05` | `src/grip/fsr_sensors.c` | Unit tests for ADS1115 (4ch) + Direct ADC (1ch); simulated load ramps | Software tested; hardware not tested |
+| **REQ-04** | Grip-force threshold & over-grip detection | `MOD-06` | `src/grip/grip_force.c` | Unit tests for contact threshold & excessive force cutoff | Software tested; hardware not tested |
+| **REQ-05** | Five motor direction control | `MOD-07` | `src/hal/hal_motor.c`, `src/drivers/esp32_motor.c` | Unit tests for L293D H-bridge states (FWD/REV/BRAKE/COAST) | Interface tested with mock; driver not run on hardware |
+| **REQ-06** | Motor PWM speed control | `MOD-07` | `src/hal/hal_motor.c`, `src/drivers/esp32_motor.c` | Unit tests for PWM duty cycle ramps & frequency limits | Interface tested with mock; driver not run on hardware |
+| **REQ-07** | Encoder position and speed measurement | `MOD-08` | `src/hal/hal_encoder.c`, `src/drivers/esp32_io.c` | Unit tests for 10-line quadrature pulse tracking & velocity derivation | Interface tested with mock; driver not run on hardware |
+| **REQ-08** | Closed-loop motor control | `MOD-09` | `src/motion/closed_loop_pid.c`, `finger_control.c` | Unit tests for PID error response, anti-windup; simulated motor load physics | Software tested; hardware not tested |
+| **REQ-09** | Existing servo functionality & interface | `MOD-10` | `src/hal/hal_servo.c`, `src/drivers/esp32_motor.c` | Unit tests for pulse timing & angle bounds; preserves completed servo logic | Interface tested with mock; driver not run on hardware |
+| **REQ-10** | ESP32-CAM image capture | `MOD-11` | `src/hal/hal_camera.c`, `src/drivers/esp32_camera.c` | Unit tests for frame buffer acquisition; synthetic frame injection | Interface tested with mock; driver not run on hardware |
+| **REQ-11** | TinyML object recognition | `MOD-12` | `src/vision/tinyml_vision.c` | Unit tests for quantized neural inference; test image evaluation | Tested on drawn shapes only; needs real photos |
+| **REQ-12** | ESP32-CAM & main board communication | `MOD-13` | `src/comm/comm_protocol.c` | Unit tests for framing, checksums, timeout handling; packet loss simulation | Software tested; hardware not tested |
+| **REQ-13** | Complete integrated application firmware | `MOD-15` | `src/app/hand_app.c`, `examples/` | Master state machine coordination tests; simulated end-to-end grasp lifecycle | Tested with the virtual hand; hardware not tested |
+| **REQ-14** | Emergency motor stop & fault handling | `MOD-14` | `src/safety/safety_supervisor.c` | Unit tests for high-priority E-Stop latching; fault injection simulations | Software tested; hardware not tested |
+| **REQ-15** | Independent module test programs | `MOD-16` | `diagnostics/diag_*` | Standalone test firmware for electronics team physical validation | Compiled; not run on hardware |
+| **REQ-16** | Software simulation | `INFRA` | `src/sim/virtual_hand.c` | Hardware-independent dynamic hand simulation environment | Done; not calibrated against a real hand |
+| **REQ-17** | Automated testing | `INFRA` | `tools/build_and_test.ps1`, `tests/` | Automated test runner with recorded assertion pass rates | Done |
+| **REQ-18** | Integration testing at software level | `INFRA` | `tests/test_hand_software.c` | Simulated closed-loop grasp coordination linking vision, EMG, motors, FSRs | Done |
+| **REQ-19** | Complete technical documentation | `DOCS` | `docs/`, `modules/` | Architecture, specification, hardware reference, integration guide | Done; hardware results to be added |
+| **REQ-20** | Backups & recovery instructions | `DOCS/REPO` | not written | Tagged stable baselines, backup binaries, recovery flashing manual | Open: no recovery guide, tags or backup binaries |
 
 ---
 
