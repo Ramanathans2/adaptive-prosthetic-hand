@@ -19,6 +19,66 @@ This page is the guide: what to buy, how to wire it, what to install, what to ru
 
 The 100 % means every software check passes with synthetic data. It does not prove that the finished hand works; only hardware tests can.
 
+## About the project
+
+**Problem.** A simple prosthetic hand opens and closes the same way for every object. The user has to judge the force, and may have to keep the muscle tense to keep holding.
+
+**Objectives**
+
+- Control the hand with one muscle signal, and let the user relax while holding.
+- Choose a suitable grip for the object.
+- Limit the force of each finger.
+- Stop safely when something fails.
+- Develop and test the software before the hardware is finished.
+
+**Solution.** An ESP32-C6 reads the muscle signal and five fingertip sensors, and controls five motors. An ESP32-CAM recognises the object and sends the result.
+
+### System architecture
+
+```mermaid
+flowchart LR
+    subgraph CAM["ESP32-CAM: camera_node"]
+        P["Take picture"] --> N["Recognise object"]
+    end
+    subgraph C6["ESP32-C6: main_controller"]
+        EMG["EMG control"] --> APP["Hand logic<br/>100 times per second"]
+        FSR["Finger forces"] --> APP
+        SAFE["Safety checks"] --> APP
+        APP --> FING["Finger control"]
+    end
+    N -->|"UART packets"| APP
+    FING --> M["5 motors with encoders"]
+```
+
+The same hand logic runs on a PC with simulated parts and on the boards with real drivers ([architecture](docs/ARCHITECTURE.md)).
+
+### How it works
+
+1. At start-up the hand learns the resting muscle level, then opens to find its zero position.
+2. The camera looks at the object, and the hand picks a grip.
+3. One contraction closes the hand. Each finger stops when it feels enough force.
+4. The user relaxes and the hand keeps holding.
+5. The next contraction opens the hand.
+
+### Features
+
+| Feature | State | Details |
+|---|---|---|
+| EMG control | Implemented, one channel | [muscle control](modules/emg_processing/MUSCLE_CONTROL.md) |
+| Camera-based grip selection | Implemented, needs real photos | [grip control](modules/complete_hand/GRIP_CONTROL.md) |
+| Force limits and motor control | Implemented | [grip control](modules/complete_hand/GRIP_CONTROL.md) |
+| Safety stops | Implemented | [safety](modules/complete_hand/SAFETY.md) |
+| Grasp retention | **Partly:** keeps holding, but no slip detection | [grip control](modules/complete_hand/GRIP_CONTROL.md#3-grasp-retention-partly-implemented) |
+| Motor power management | **Partly:** motors are driven only while moving | [grip control](modules/complete_hand/GRIP_CONTROL.md#4-motor-management) |
+| Bistable mechanical lock | **Proposed only** | [future work](docs/LIMITATIONS_AND_FUTURE_WORK.md) |
+| Heart rate, SpO2, temperature | **Proposed only** | [future work](docs/LIMITATIONS_AND_FUTURE_WORK.md) |
+
+"Implemented" means written and tested with synthetic data, not on real hardware.
+
+### Technologies
+
+C99 for all control code, native ESP-IDF drivers built with the Arduino ESP32 core, Python with NumPy for training the recognition model, Zig as the PC compiler, and PowerShell for the test script.
+
 ## Find your part
 
 Each part has its own folder with its circuit, code, libraries, test data and output.
@@ -164,6 +224,10 @@ All steps, measurements and error messages are in the [handover guide](docs/HAND
 
 Tuning on the real hand may still show software problems that no simulation can find.
 
+## Limitations and future work
+
+The main limits: no hardware run yet, one EMG channel, recognition trained on drawn shapes, no slip detection and no motor current measurement. Full list and proposed enhancements: [limitations and future work](docs/LIMITATIONS_AND_FUTURE_WORK.md).
+
 ## Folder map
 
 ```text
@@ -178,3 +242,15 @@ docs/         handover guide, test results, architecture, decisions
 ```
 
 More reading: [architecture](docs/ARCHITECTURE.md), [specification](docs/PROJECT_SPECIFICATION.md), [configuration](docs/CONFIGURATION_GUIDE.md), [hardware integration](docs/HARDWARE_INTEGRATION_GUIDE.md).
+
+## Team and acknowledgements
+
+| Role | Name |
+|---|---|
+| Embedded software | Ramanathan S |
+| Project guide | *to be confirmed* |
+| Department and institution | *to be confirmed* |
+
+## License
+
+Not decided yet. The college's ownership and licensing rules are being checked. Until then, no permission to reuse this code is granted.
