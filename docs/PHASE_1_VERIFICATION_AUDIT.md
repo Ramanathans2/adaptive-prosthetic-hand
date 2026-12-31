@@ -23,7 +23,7 @@ The native host build (`-target x86_64-windows-gnu`) and the ESP32 cross-builds 
 
 ```powershell
 python -m ziglang cc -target x86_64-windows-gnu -std=c99 -O0 -g -Wall -Wextra -Wpedantic `
-  -fsanitize=undefined -fsanitize-trap=undefined -Isrc `
+  -fsanitize=undefined -fsanitize-trap=undefined -Iinclude `
   tests\test_c_hal_suite.c src\hal\*.c src\mock\*.c src\config\*.c `
   -o build\host\test_c_hal_suite.exe
 build\host\test_c_hal_suite.exe
@@ -94,7 +94,7 @@ The earlier draft's "Defect 2: duplicate code in `hal_motor_stop`" was not suppo
 
 ## 5. ESP32 cross-compilation (re-run after all corrections)
 
-Flags: `-std=c99 -Wall -Wextra -Wpedantic -Isrc -c`. Every object was deleted before compiling, and both the exit code and the output file were checked.
+Flags: `-std=c99 -Wall -Wextra -Wpedantic -Iinclude -c`. Every object was deleted before compiling, and both the exit code and the output file were checked.
 
 | Target | Object compilation | Warnings | Test-suite link | Link exit | ELF size |
 |---|---|---|---|---|---|
@@ -123,7 +123,7 @@ Flags: `-std=c99 -Wall -Wextra -Wpedantic -Isrc -c`. Every object was deleted be
 4. **The servo pulse envelope is not the angle envelope.** `set_pulse_us` is bounded to [min_pulse, max_pulse] (500–2500 µs). In the mock's mapping that corresponds to 0–180°, which is wider than the 15–165° mechanical limits. Mapping pulse to angle is driver-specific and should be decided with the hardware team.
 5. **Mock safety has a single fault slot.** Lesser faults raised during an E-stop are not recorded.
 6. **The Python behavioural tests are out of date** relative to corrections #5–#10 and do not test the C code.
-7. **Hardware facts are unconfirmed:** pinouts, ADC channels, stall current, encoder CPR and gear ratio, battery topology (`examples/main_controller/hardware_config.h`). Mock electrical values are assumptions.
+7. **Hardware facts are unconfirmed:** pinouts, ADC channels, stall current, encoder CPR and gear ratio, battery topology (`config/hardware_config_template.h`). Mock electrical values are assumptions.
 8. **Line endings:** files are LF in the working tree and Git warns about CRLF conversion. `.gitattributes` is not yet configured.
 
 ---
@@ -148,6 +148,6 @@ Fixes to Phase 1 code found while building later modules. Each was reproduced wi
 | # | Date | File | Defect | Fix | Regression evidence |
 |---|---|---|---|---|---|
 | M-1 | 2026-11-26 | `src/mock/mock_motor.c` | `set_direction()` and clearing an injected stall updated status but not speed/current (RUNNING at 0 RPM; stale speed sign) | `mock_motor_update_derived()` recomputes derived fields after every command | `modules/motor_control/tests/test_motor_control.c` T05, T11 (4 checks failed on the old mock) |
-| M-3 | 2026-11-26 | `src/mock/mock_emg.c`, `src/hal/hal_emg.h` (additive constant), `src/config/system_config.c` | EMG source audit D-C/D-D: the mock's 32-bit index wrapped after 2^32 samples (timestamps jumped to 0); rates above 1 MHz accepted although µs timestamps cannot resolve them | 64-bit index with overflow-safe `q*1e6 + floor(r*1e6/fs)`; `HAL_EMG_MAX_SAMPLING_RATE_HZ` (1 MHz) enforced in mock init, `emg_acq_init`, the EMG pipeline and `system_config_validate` (`HAL_ERR_OUT_OF_RANGE`). No HAL function or type changed | `modules/emg_processing/tests/test_emg_processing.c` group H (pre-fix probe: the D-C and D-D checks failed) |
+| M-3 | 2026-11-26 | `src/mock/mock_emg.c`, `include/hal/hal_emg.h` (additive constant), `src/config/system_config.c` | EMG source audit D-C/D-D: the mock's 32-bit index wrapped after 2^32 samples (timestamps jumped to 0); rates above 1 MHz accepted although µs timestamps cannot resolve them | 64-bit index with overflow-safe `q*1e6 + floor(r*1e6/fs)`; `HAL_EMG_MAX_SAMPLING_RATE_HZ` (1 MHz) enforced in mock init, `emg_acq_init`, the EMG pipeline and `system_config_validate` (`HAL_ERR_OUT_OF_RANGE`). No HAL function or type changed | `modules/emg_processing/tests/test_emg_processing.c` group H (pre-fix probe: the D-C and D-D checks failed) |
 | M-4 | 2026-11-26 | `src/hal/hal_emg.c` | Review of D-D: the HAL dispatcher passed rates above 1 MHz to drivers (only the mock rejected them) | `hal_emg_init()` returns `HAL_ERR_OUT_OF_RANGE` for `sampling_rate_hz > HAL_EMG_MAX_SAMPLING_RATE_HZ` before calling the driver. Signature unchanged; the only existing driver (mock) already rejected such rates | `test_emg_processing.c` group H (fake driver: 2 MHz and UINT32_MAX rejected, driver not called; 1 MHz passed through) |
 | M-2 | 2026-11-26 | `src/mock/mock_emg.c` | Timestamps hard-coded to `index × 1000 µs` regardless of `sampling_rate_hz`; injected samples did not advance the index (duplicate timestamps); 0 Hz accepted | `timestamp = index × 1e6 / fs` (integer, drift-free) for generated and injected samples; every read advances the index; 0 Hz rejected; test-only `mock_emg_skip_samples()` added. HAL API unchanged | `modules/emg_processing/tests/test_emg_processing.c` group A + G (15 checks failed on the old mock) |

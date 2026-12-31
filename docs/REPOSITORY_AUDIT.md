@@ -13,7 +13,7 @@ adaptive-prosthetic-hand/
 ├── README.md                         project overview, 11-phase roadmap, 4 test environments
 ├── .gitignore
 ├── config/
-│   └── hardware_config.h    pin/threshold template; 40+ "TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED"
+│   └── hardware_config_template.h    pin/threshold template; 40+ "TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED"
 ├── include/
 │   ├── config/system_config.h        MOD-02 public API
 │   ├── hal/  (10 headers)            hal_common + 9 subsystem interfaces
@@ -44,9 +44,9 @@ The status columns use the standard six-status checklist. "YES" requires evidenc
 
 | Roadmap module | Code in repository | IMPL | COMPILED (C6 / CAM objects) | SOFTWARE TESTED (native C) | SIMULATION TESTED | HW INTEGRATION PREPARED | HW TESTED |
 |---|---|---|---|---|---|---|---|
-| HAL common + 9 HAL interfaces (MOD-01) | `src/hal`, `src/hal` | YES | YES / YES | YES (part of 429) | Mock scenarios only (see §3, P6) | NO: no real adapters | NO |
-| 9 mock adapters (MOD-01) | `src/mock`, `src/mock` | YES | YES / YES | YES | Mock scenarios only | n/a | n/a |
-| Configuration system (MOD-02) | `src/config`, `src/config`, `config/` | YES | YES / YES | YES | n/a | PARTIAL: template only, pins unset | NO |
+| HAL common + 9 HAL interfaces (MOD-01) | `include/hal`, `src/hal` | YES | YES / YES | YES (part of 429) | Mock scenarios only (see §3, P6) | NO: no real adapters | NO |
+| 9 mock adapters (MOD-01) | `include/mock`, `src/mock` | YES | YES / YES | YES | Mock scenarios only | n/a | n/a |
+| Configuration system (MOD-02) | `include/config`, `src/config`, `config/` | YES | YES / YES | YES | n/a | PARTIAL: template only, pins unset | NO |
 | EMG acquisition and processing (MOD-03) | none | NO | – | – | – | – | – |
 | EMG calibration and activation (MOD-04) | none | NO | – | – | – | – | – |
 | FSR acquisition (MOD-05) | HAL only (ADS1115 and direct ADC) | HAL only | HAL only | HAL only | – | – | – |
@@ -82,7 +82,7 @@ These are **not resolved by this repository**. Items marked ⚠ come from genera
 
 | ID | Issue |
 |---|---|
-| H1 | NPG Lite board revision, schematic and usable GPIO list unknown (EQ-1). All pins in `hardware_config.h` are `-1`. |
+| H1 | NPG Lite board revision, schematic and usable GPIO list unknown (EQ-1). All pins in `hardware_config_template.h` are `-1`. |
 | H2 | GPIO budget: 26–32 signals required vs. ~22 usable (EQ-4). No expander or encoder co-processor has been decided. |
 | H3 | Provisional UART pins GPIO16/GPIO17 are U0TXD/U0RXD (ESP32-C6 datasheet pin table), normally the programming/log port. Using them for the ESP32-CAM link may conflict with flashing and logging (D-1 item 1.6). |
 | H4 ⚠ | Five quadrature encoders: the datasheet body describes **4 pulse-counter (PCNT) units** (*count from a summarised read; confirm in the TRM*). A fifth hardware-counted encoder may need GPIO-interrupt counting or external hardware (D-1 item 1.5). |
@@ -115,7 +115,7 @@ These are **not resolved by this repository**. Items marked ⚠ come from genera
 
 ## 4. Recommended approach (for approval; see `docs/MODULE_DOCUMENTATION_TEMPLATE.md`)
 
-1. **Do not move `src/` and `src/`.** They are verified, cross-compiled and tested as they are. Moving them gains no function and risks breaking include paths and the audit evidence.
+1. **Do not move `src/` and `include/`.** They are verified, cross-compiled and tested as they are. Moving them gains no function and risks breaking include paths and the audit evidence.
 2. Add `modules/<module>/` **documentation and demo packages** that point to the real code paths, plus a runnable `examples/` demo per module that links the real `src/` files.
 3. Add a single build/test script (`tools/build_and_test.ps1`) so every documented command is the command actually executed.
 4. Fix P1–P8 in place. Keep HARDWARE_REFERENCE as the single hardware source of truth.
