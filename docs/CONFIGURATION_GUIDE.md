@@ -64,9 +64,8 @@ typedef struct {
 - `pwm_frequency_hz`: `50` Hz.
 
 ### 2.8. Safety Thresholds
-- `max_safe_grip_force_n`: Maximum force before over-grip cutoff (`25.0` N).
-- `motor_stall_current_ma`: Cutoff threshold protecting L293D drivers (`550.0` mA).
-- `motor_stall_timeout_ms`: Maximum allowed continuous stall duration (`1500` ms).
+- `max_safe_grip_force_n`: Maximum force before over-grip cutoff (`25.0` N). The lower per-finger `max_safe_force_n` (`20.0` N) wins.
+- `motor_stall_current_ma` (`550.0` mA) and `motor_stall_timeout_ms` (`1500` ms): validated but **not used by the control program**, because the hardware has no current sensor. Stalls are detected from the encoder, see [SAFETY.md](../modules/complete_hand/SAFETY.md).
 - `battery_low_voltage_cutoff_mv`: Brownout protection (`9600` mV for 3S Li-ion pack).
 
 ---
