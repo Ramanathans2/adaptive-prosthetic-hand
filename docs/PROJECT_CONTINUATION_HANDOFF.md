@@ -28,7 +28,7 @@ Core processing modules
 Hardware Abstraction Layer (include/hal/, src/hal/) ...... IMPLEMENTED (9 interfaces, dispatchers)
 Mock hardware adapters (src/mock/) ...................... IMPLEMENTED (desktop, SYNTHETIC)
 Real ESP32-C6 / ESP32-CAM drivers (ESP-IDF) .............. NOT IMPLEMENTED (framework decided: ADR-001)
-Diagnostic firmware (diagnostics/diag_*.c) ............... NOT IMPLEMENTED
+Diagnostic sketches (diagnostics/diag_*/*.ino) ........... WRITTEN, compile; NOT RUN on hardware
 Configuration system (include/config/, src/config/,
   config/hardware_config_template.h) ..................... IMPLEMENTED; all pins TODO
 Tests and verification

@@ -1,0 +1,31 @@
+system_config_get_default(&cfg)                      -> 0 (expected)
+hal_ads1115_register_driver(mock_ads1115_get_interface()) -> 0 (expected)
+hal_adc_direct_register_driver(mock_adc_direct_get_interface()) -> 0 (expected)
+hal_ads1115_init(&cfg.ads1115)                       -> 0 (expected)
+hal_adc_direct_init(&cfg.direct_adc)                 -> 0 (expected)
+
+SYNTHETIC force steps (contact threshold 150 mV)
+step         finger  source           mV  contact
+open hand    Thumb   ADS1115        60.0  no
+open hand    Index   ADS1115        55.0  no
+open hand    Middle  ADS1115        62.0  no
+open hand    Ring    ADS1115        58.0  no
+open hand    Pinky   direct ADC     50.0  no
+light touch  Thumb   ADS1115       400.0  yes
+light touch  Index   ADS1115       520.0  yes
+light touch  Middle  ADS1115        90.0  no
+light touch  Ring    ADS1115        70.0  no
+light touch  Pinky   direct ADC     60.0  no
+firm grip    Thumb   ADS1115      1500.0  yes
+firm grip    Index   ADS1115      1750.0  yes
+firm grip    Middle  ADS1115      1600.0  yes
+firm grip    Ring    ADS1115      1200.0  yes
+firm grip    Pinky   direct ADC    900.0  yes
+
+Fault cases
+hal_ads1115_read_channel_mv(4, &mv)                  -> -2 (expected)
+hal_ads1115_read_channel_mv(0, &mv)                  -> -8 (expected)
+hal_ads1115_read_channel_mv(0, &mv)                  -> 0 (expected)
+hal_ads1115_deinit()                                 -> 0 (expected)
+hal_adc_direct_deinit()                              -> 0 (expected)
+DEMO RESULT: OK

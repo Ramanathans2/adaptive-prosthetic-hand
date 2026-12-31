@@ -43,6 +43,8 @@ Before connecting the NPG Lite, ESP32-CAM, ADS1115, or L293D ICs:
 
 ### 3.1. Diagnostic Test Matrix
 
+The sketches and upload steps are in [diagnostics/README.md](../diagnostics/README.md). The motor and encoder sketches test one finger at a time.
+
 | Diagnostic Firmware | Target Hardware | Target Board | Required Circuit Conditions |
 | :--- | :--- | :--- | :--- |
 | `diag_emg_benchmark` | 6 Electrodes + 1 Ref | NPG Lite ESP32-C6 | EMG electrodes attached to forearm or signal generator; 3.3V logic. |

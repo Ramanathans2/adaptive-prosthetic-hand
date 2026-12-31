@@ -29,6 +29,11 @@
 .PARAMETER SkipCross
   Skip step 5 (reported as SKIP).
 
+.PARAMETER Part
+  Run one independent part only: Tests (steps 2-3b), Demos (step 4), Cross (step 5)
+  or Checks (steps 6-7). The parts write to different files, so they can run at the
+  same time in separate terminals. Default: All. A full check needs every part.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\build_and_test.ps1
 
@@ -39,12 +44,14 @@
 [CmdletBinding()]
 param(
     [switch]$UpdateExpected,
-    [switch]$SkipCross
+    [switch]$SkipCross,
+    [ValidateSet('All', 'Tests', 'Demos', 'Cross', 'Checks')][string]$Part = 'All'
 )
 
 $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
+function Test-Part([string]$Name) { return ($Part -eq 'All' -or $Part -eq $Name) }
 
 $Results = New-Object System.Collections.Generic.List[object]
 function Add-Result([string]$Step, [string]$Result, [string]$Detail, [bool]$Required = $true) {
@@ -128,6 +135,7 @@ function Build-Native([string]$Name, [string[]]$Sources) {
 # 2-4. Native C tests and demos
 # ---------------------------------------------------------------------------
 if ($ZigOk) {
+    if (Test-Part 'Tests') {
     Write-Host "== 2. Full C HAL suite (native) ==" -ForegroundColor Cyan
     $exe = Build-Native 'test_c_hal_suite' (@('tests\test_c_hal_suite.c') + $AllSrc)
     if ($exe) {
@@ -156,6 +164,9 @@ if ($ZigOk) {
         else { Add-Result 'run test_emg_processing' 'FAIL' ("exit {0}; {1}; {2}" -f $r.Code, $summary, (($r.Out | Where-Object { $_ -match 'FAIL' }) -join ' | ')) }
     }
 
+    } # Tests
+
+    if (Test-Part 'Demos') {
     Write-Host "== 4. Module demos vs expected output ==" -ForegroundColor Cyan
     # Each demo: stdout is compared with <ExpDir>\<Name>.txt; every file in Files
     # (written by the demo into build\host\out\<Name>) with <ExpDir>\<file>.
@@ -169,7 +180,19 @@ if ($ZigOk) {
         @{ Name = 'emg_demo';              ExpDir = 'modules\emg_processing\expected_output'; Files = @('emg_demo_rest.csv', 'emg_demo_activity.csv');
            Src = @('modules\emg_processing\simulation\emg_demo.c') + $EmgSrc },
         @{ Name = 'basic_emg_usage';       ExpDir = 'modules\emg_processing\expected_output'; Files = @();
-           Src = @('modules\emg_processing\examples\basic_emg_usage.c') + $EmgSrc }
+           Src = @('modules\emg_processing\examples\basic_emg_usage.c') + $EmgSrc },
+        @{ Name = 'fsr_demo';     ExpDir = 'modules\fsr_sensing\expected_output';         Files = @();
+           Src = @('modules\fsr_sensing\examples\fsr_demo.c') + $AllSrc },
+        @{ Name = 'encoder_demo'; ExpDir = 'modules\encoder_feedback\expected_output';    Files = @();
+           Src = @('modules\encoder_feedback\examples\encoder_demo.c') + $AllSrc },
+        @{ Name = 'servo_demo';   ExpDir = 'modules\servo_control\expected_output';       Files = @();
+           Src = @('modules\servo_control\examples\servo_demo.c') + $AllSrc },
+        @{ Name = 'camera_demo';  ExpDir = 'modules\camera_capture\expected_output';      Files = @();
+           Src = @('modules\camera_capture\examples\camera_demo.c') + $AllSrc },
+        @{ Name = 'comm_demo';    ExpDir = 'modules\board_communication\expected_output'; Files = @();
+           Src = @('modules\board_communication\examples\comm_demo.c') + $AllSrc },
+        @{ Name = 'estop_demo';   ExpDir = 'modules\emergency_stop\expected_output';      Files = @();
+           Src = @('modules\emergency_stop\examples\estop_demo.c') + $AllSrc }
     )
     foreach ($d in $demos) {
         New-Item -ItemType Directory -Force $d.ExpDir | Out-Null
@@ -214,7 +237,8 @@ if ($ZigOk) {
         if ($pl.Code -eq 0) { Add-Result 'emg plots (SVG)' 'PASS' ($pl.Out -join ' ') $false }
         else { Add-Result 'emg plots (SVG)' 'FAIL' ("plot script exit {0}" -f $pl.Code) $false }
     }
-} else {
+    } # Demos
+} elseif ((Test-Part 'Tests') -or (Test-Part 'Demos')) {
     foreach ($s in @('run test_c_hal_suite', 'run test_motor_control', 'run test_emg_processing', 'run module demos')) {
         Add-Result $s 'FAIL' 'not run: Zig unavailable (required for native C tests)'
     }
@@ -223,6 +247,7 @@ if ($ZigOk) {
 # ---------------------------------------------------------------------------
 # 5. ESP32 cross-compilation (objects only, no firmware link)
 # ---------------------------------------------------------------------------
+if (Test-Part 'Cross') {
 Write-Host "== 5. ESP32 object compilation ==" -ForegroundColor Cyan
 $targets = @(
     @{ Name = 'ESP32-C6 (RISC-V)';   Gcc = $RvGcc; Dir = 'build\riscv32' },
@@ -242,10 +267,12 @@ foreach ($t in $targets) {
     if ($bad.Count -eq 0) { Add-Result "compile $($t.Name)" 'PASS' "$ok/$($AllSrc.Count) objects, 0 warnings (-Werror); objects only, no firmware image" }
     else { Add-Result "compile $($t.Name)" 'FAIL' ("{0}/{1} ok; failed: {2}" -f $ok, $AllSrc.Count, ($bad -join ', ')) }
 }
+} # Cross
 
 # ---------------------------------------------------------------------------
 # 6. Python behavioural models (supplementary; they do NOT execute C code)
 # ---------------------------------------------------------------------------
+if (Test-Part 'Checks') {
 Write-Host "== 6. Python behavioural models (supplementary) ==" -ForegroundColor Cyan
 if ($Py) {
     $r = Invoke-Tool $Py @('tests\run_all_hal_tests.py')
@@ -260,7 +287,8 @@ if ($Py) {
 # 7. Documentation checks (module packages + related docs)
 # ---------------------------------------------------------------------------
 Write-Host "== 7. Documentation checks ==" -ForegroundColor Cyan
-$docFiles = @(Get-ChildItem -Path 'modules' -Recurse -Filter '*.md') +
+$docFiles = @(Get-ChildItem -Path 'modules', 'diagnostics' -Recurse -Filter '*.md') +
+            @(Get-Item 'README.md', 'docs\TEST_RESULTS.md') +
             @(Get-Item 'docs\modules\motor_interface.md', 'docs\modules\emg_interface.md', 'docs\ELECTRONICS_DECISION_SHEET.md') +
             @(Get-ChildItem -Path 'docs\decisions' -Filter '*.md' -ErrorAction SilentlyContinue)
 $broken = @(); $linkCount = 0
@@ -282,7 +310,7 @@ else { Add-Result 'doc links' 'FAIL' ("broken: " + ($broken -join '; ')) }
 $codeFiles = @(Get-ChildItem -Path 'include', 'src' -Recurse -Include '*.h', '*.c') +
              @(Get-ChildItem -Path 'modules' -Recurse -Include '*.h', '*.c')
 $api = ($codeFiles | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
-$apiPattern = '\b((?:hal|mock)_(?:motor|emg)_[a-z0-9_]+|emg_(?:acq|biquad|window|quality|pipeline|synth|rectify)[a-z0-9_]*)\b'
+$apiPattern = '\b((?:hal|mock)_(?:motor|emg|ads1115|adc_direct|encoder|servo|camera|comm|safety)_[a-z0-9_]+|emg_(?:acq|biquad|window|quality|pipeline|synth|rectify)[a-z0-9_]*)\b'
 $unknown = @()
 foreach ($md in $docFiles) {
     $text = [IO.File]::ReadAllText($md.FullName)
@@ -292,8 +320,9 @@ foreach ($md in $docFiles) {
         if ($api -notmatch ('\b' + [regex]::Escape($n) + '\b') -and $unknown -notcontains $n) { $unknown += $n }
     }
 }
-if ($unknown.Count -eq 0) { Add-Result 'doc API names' 'PASS' 'every motor / EMG API name in the docs exists in the real code' }
+if ($unknown.Count -eq 0) { Add-Result 'doc API names' 'PASS' 'every HAL, mock and EMG API name in the docs exists in the real code' }
 else { Add-Result 'doc API names' 'FAIL' ("unknown names: " + ($unknown -join ', ')) }
+} # Checks
 
 # ---------------------------------------------------------------------------
 # Summary
@@ -305,5 +334,6 @@ $failedRequired = @($Results | Where-Object { $_.Result -eq 'FAIL' -and $_.Requi
 $skipped = @($Results | Where-Object { $_.Result -eq 'SKIP' })
 Write-Host ("Required failures: {0}   Skipped: {1}" -f $failedRequired.Count, $skipped.Count)
 if ($failedRequired.Count -gt 0) { Write-Host 'RESULT: FAIL' -ForegroundColor Red; exit 1 }
+if ($Part -ne 'All') { Write-Host "RESULT: PASS (part '$Part' only, not the full check)" -ForegroundColor Green; exit 0 }
 Write-Host 'RESULT: PASS' -ForegroundColor Green
 exit 0

@@ -1,0 +1,19 @@
+system_config_get_default(&cfg)                      -> 0 (expected)
+hal_servo_register_driver(mock_servo_get_interface()) -> 0 (expected)
+hal_servo_init(&cfg.servo)                           -> 0 (expected)
+
+SYNTHETIC sweep, allowed travel 15-165 deg
+   angle  pulse[us]
+    15.0        666
+    45.0       1000
+    90.0       1500
+   135.0       2000
+   165.0       2333
+    90.0       1500
+
+Unsafe commands are refused
+hal_servo_set_angle(5.0f)                            -> -7 (expected)
+hal_servo_set_angle(175.0f)                          -> -7 (expected)
+hal_servo_set_pulse_us(3000)                         -> -7 (expected)
+hal_servo_deinit()                                   -> 0 (expected)
+DEMO RESULT: OK

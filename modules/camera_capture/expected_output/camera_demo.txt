@@ -1,0 +1,26 @@
+system_config_get_default(&cfg)                      -> 0 (expected)
+hal_camera_register_driver(mock_camera_get_interface()) -> 0 (expected)
+hal_camera_init(&cfg.camera)                         -> 0 (expected)
+hal_camera_capture_frame(&frame)                     -> 0 (expected)
+
+frame: 96 x 96, 9216 bytes, grayscale (SYNTHETIC checkerboard)
+..##..##..##..##..##..##
+##..##..##..##..##..##..
+..##..##..##..##..##..##
+##..##..##..##..##..##..
+..##..##..##..##..##..##
+##..##..##..##..##..##..
+..##..##..##..##..##..##
+##..##..##..##..##..##..
+..##..##..##..##..##..##
+##..##..##..##..##..##..
+..##..##..##..##..##..##
+##..##..##..##..##..##..
+
+Frame ownership and fault cases
+hal_camera_capture_frame(&second)                    -> -6 (expected)
+hal_camera_release_frame(frame)                      -> 0 (expected)
+hal_camera_release_frame(frame)                      -> -2 (expected)
+hal_camera_capture_frame(&second)                    -> -5 (expected)
+hal_camera_deinit()                                  -> 0 (expected)
+DEMO RESULT: OK

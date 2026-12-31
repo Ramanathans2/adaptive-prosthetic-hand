@@ -1,0 +1,18 @@
+system_config_get_default(&cfg)                      -> 0 (expected)
+hal_comm_register_driver(mock_comm_get_interface())  -> 0 (expected)
+hal_comm_init(&cfg.comm)                             -> 0 (expected)
+
+main board -> camera board
+hal_comm_send_bytes(PING, sizeof PING, &n)           -> 0 (expected)
+on the wire: PING (4 bytes)
+
+camera board -> main board
+hal_comm_read_bytes(buf, sizeof buf, &n, 100)        -> 0 (expected)
+received: PONG (4 bytes)
+
+Link faults
+hal_comm_read_bytes(buf, sizeof buf, &n, 100)        -> -5 (expected)
+hal_comm_send_bytes(PING, sizeof PING, &n)           -> 0 (expected)
+first byte sent 0x50, on the wire 0xAF (corrupted)
+hal_comm_deinit()                                    -> 0 (expected)
+DEMO RESULT: OK

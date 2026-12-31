@@ -1,0 +1,21 @@
+system_config_get_default(&cfg)                      -> 0 (expected)
+hal_encoder_register_driver(mock_encoder_get_interface()) -> 0 (expected)
+hal_encoder_init(FINGER_INDEX, &cfg.encoders[FINGER_INDEX]) -> 0 (expected)
+
+SYNTHETIC index-finger movement, 200 ms per step
+phase       ticks    ticks/s  direction
+rest            0        0.0  STOPPED
+closing       120      600.0  FORWARD
+closing       240      600.0  FORWARD
+holding       240        0.0  STOPPED
+opening       120     -600.0  REVERSE
+opening         0     -600.0  REVERSE
+
+Reset and fault cases
+hal_encoder_reset_count(FINGER_INDEX)                -> 0 (expected)
+hal_encoder_get_ticks(FINGER_INDEX, &ticks)          -> 0 (expected)
+ticks after reset = 0
+hal_encoder_get_ticks(FINGER_THUMB, &ticks)          -> -3 (expected)
+hal_encoder_get_ticks(5, &ticks)                     -> -2 (expected)
+hal_encoder_deinit(FINGER_INDEX)                     -> 0 (expected)
+DEMO RESULT: OK
