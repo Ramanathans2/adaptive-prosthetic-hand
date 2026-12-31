@@ -241,7 +241,7 @@ tools/        build_and_test.ps1 runs every check; vision/ trains object recogni
 docs/         handover guide, test results, architecture, decisions
 ```
 
-More reading: [architecture](docs/ARCHITECTURE.md), [specification](docs/PROJECT_SPECIFICATION.md), [configuration](docs/CONFIGURATION_GUIDE.md), [hardware integration](docs/HARDWARE_INTEGRATION_GUIDE.md).
+More reading: [development log](docs/DEVELOPMENT_LOG.md), [architecture](docs/ARCHITECTURE.md), [specification](docs/PROJECT_SPECIFICATION.md), [configuration](docs/CONFIGURATION_GUIDE.md), [hardware integration](docs/HARDWARE_INTEGRATION_GUIDE.md).
 
 ## Team and acknowledgements
 
