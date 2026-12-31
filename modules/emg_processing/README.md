@@ -9,13 +9,14 @@
 | [HARDWARE_CONNECTIONS.md](HARDWARE_CONNECTIONS.md) | Known/unknown hardware facts, driver interface, electrical safety |
 | [CIRCUIT_DESIGN.md](CIRCUIT_DESIGN.md) | Circuit questions and measurements requested (no schematic, deliberately) |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | Tools, versions, exact build commands |
+| [MUSCLE_CONTROL.md](MUSCLE_CONTROL.md) | **How a contraction becomes a hand command:** calibration, thresholds, commands, limits |
 | [simulation/](simulation/) | Synthetic generator, demo program, plot script |
 | [tests/](tests/) | Native C tests (311 checks; run one group with e.g. `test_emg_processing.exe H`) |
 | [examples/](examples/) | Minimal usage example |
 | [expected_output/](expected_output/) | Output captured from actual runs |
 | [images/](images/) | Plots generated from the captured output |
 
-**Scope of this stage:** acquisition, filtering, rectification, envelope, signal quality, synthetic demonstrations. **Not included:** baseline calibration, adaptive thresholds, activation classification, motor coupling, a real ESP32-C6 driver.
+**Scope of this stage:** acquisition, filtering, rectification, envelope, signal quality, synthetic demonstrations. **Added later, outside this package:** calibration, activation detection and the hand commands ([MUSCLE_CONTROL.md](MUSCLE_CONTROL.md)), and the real driver [esp32_adc.c](../../src/drivers/esp32_adc.c). **Not included:** gesture classification.
 
 ---
 
@@ -25,7 +26,7 @@
 |---|---|
 | **Name / ID** | EMG Processing, MOD-03 (uses the MOD-01 EMG HAL) |
 | **Purpose** | Turn raw EMG samples into a validated, filtered amplitude envelope that later stages can use to detect the user's intent |
-| **Role in the hand** | The user-command input. Later: calibration (MOD-04) → activation detection → finger control |
+| **Role in the hand** | The user-command input. Followed by calibration and activation detection (MOD-04), then finger control |
 | **Inputs** | `emg_sample_t` from `hal_emg_read_sample()`: `raw_counts`, `voltage_mv`, `timestamp_us`, `status` |
 | **Outputs** | Per sample: validation flags, quality flags, filtered value, rectified value, MAV, RMS, envelope; acquisition statistics |
 | **Depends on** | `hal_emg.h` + one registered driver (mock today; ESP-IDF driver later); C99 `<math.h>` |
