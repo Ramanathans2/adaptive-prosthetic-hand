@@ -56,11 +56,11 @@ To verify target compilation compatibility against both hardware targets:
 ```powershell
 # RISC-V Compiler (Target: NPG Lite ESP32-C6)
 $rvGcc = "C:\Users\User\AppData\Local\Arduino15\packages\esp32\tools\esp-rv32\2601\bin\riscv32-esp-elf-gcc.exe"
-& $rvGcc -std=c99 -Wall -Wextra -Iinclude -c src/hal/*.c src/mock/*.c src/config/*.c
+& $rvGcc -std=c99 -Wall -Wextra -Isrc -c src/hal/*.c src/mock/*.c src/config/*.c
 
 # Xtensa Compiler (Target: ESP32-CAM)
 $xtGcc = "C:\Users\User\AppData\Local\Arduino15\packages\esp32\tools\esp-x32\2601\bin\xtensa-esp32-elf-gcc.exe"
-& $xtGcc -std=c99 -Wall -Wextra -Iinclude -c src/hal/*.c src/mock/*.c src/config/*.c
+& $xtGcc -std=c99 -Wall -Wextra -Isrc -c src/hal/*.c src/mock/*.c src/config/*.c
 ```
 
 ---

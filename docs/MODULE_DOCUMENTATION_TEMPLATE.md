@@ -22,7 +22,7 @@ modules/<module_name>/
 └── images/                rendered diagrams; the editable source sits beside each image
 ```
 
-**Code location rule:** verified code stays in `src/` and `include/`. A module README links to it by path (e.g. [`src/hal/hal_motor.c`](../../src/hal/hal_motor.c)). It is not copied or moved. Module-specific code added in later phases may live in `modules/<name>/src` if approved.
+**Code location rule:** verified code stays in `src/` and `src/`. A module README links to it by path (e.g. [`src/hal/hal_motor.c`](../../src/hal/hal_motor.c)). It is not copied or moved. Module-specific code added in later phases may live in `modules/<name>/src` if approved.
 
 Optional files are created only when they have content. No empty placeholder files.
 
@@ -69,7 +69,7 @@ Added to every `.h`/`.c` without changing any code. Each block is 15–25 lines;
  * Dependencies: hal/hal_motor.h, a registered hal_motor_interface_t driver
  *               (mock: src/mock/mock_motor.c; real: not yet implemented).
  * Hardware assumptions: 5 channels on 3x L293D; duty is 8-bit max.
- *   Pin mapping: config/hardware_config_template.h (all TODO).
+ *   Pin mapping: examples/main_controller/hardware_config.h (all TODO).
  * Usage: register_driver → init(ch) ×5 → set_speed/stop → deinit.
  * Docs:  modules/motor_control/README.md
  */

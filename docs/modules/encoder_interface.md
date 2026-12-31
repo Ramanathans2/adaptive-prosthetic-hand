@@ -1,8 +1,8 @@
 # 5-Channel Quadrature Encoder Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem E)  
-**Header:** `include/hal/hal_encoder.h`  
-**Mock Header:** `include/mock/mock_encoder.h`  
+**Header:** `src/hal/hal_encoder.h`  
+**Mock Header:** `src/mock/mock_encoder.h`  
 
 ---
 

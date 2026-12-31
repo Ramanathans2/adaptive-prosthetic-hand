@@ -1,8 +1,8 @@
 # ESP32-CAM OV2640 Camera Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem G)  
-**Header:** `include/hal/hal_camera.h`  
-**Mock Header:** `include/mock/mock_camera.h`  
+**Header:** `src/hal/hal_camera.h`  
+**Mock Header:** `src/mock/mock_camera.h`  
 
 ---
 

@@ -1,8 +1,8 @@
 # Inter-Board Communication Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem H)  
-**Header:** `include/hal/hal_comm.h`  
-**Mock Header:** `include/mock/mock_comm.h`  
+**Header:** `src/hal/hal_comm.h`  
+**Mock Header:** `src/mock/mock_comm.h`  
 
 ---
 

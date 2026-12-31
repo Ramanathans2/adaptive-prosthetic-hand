@@ -92,17 +92,17 @@ Details and exact commands: [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 6. Source Code Explanation
 
-### 6.1 Files (authoritative code lives in `src/emg/` and `include/emg/`)
+### 6.1 Files (authoritative code lives in `src/emg/` and `src/emg/`)
 
 | Header | Source | Purpose |
 |---|---|---|
-| [include/emg/emg_acquisition.h](../../include/emg/emg_acquisition.h) | [src/emg/emg_acquisition.c](../../src/emg/emg_acquisition.c) | HAL-based acquisition, validation, ring buffer |
-| [include/emg/emg_biquad.h](../../include/emg/emg_biquad.h) | [src/emg/emg_biquad.c](../../src/emg/emg_biquad.c) | RBJ biquad design + DF2T filtering |
-| [include/emg/emg_envelope.h](../../include/emg/emg_envelope.h) | [src/emg/emg_envelope.c](../../src/emg/emg_envelope.c) | Rectification, MAV/RMS window |
-| [include/emg/emg_quality.h](../../include/emg/emg_quality.h) | [src/emg/emg_quality.c](../../src/emg/emg_quality.c) | Signal-quality flags |
-| [include/emg/emg_pipeline.h](../../include/emg/emg_pipeline.h) | [src/emg/emg_pipeline.c](../../src/emg/emg_pipeline.c) | Per-channel processing pipeline |
-| [include/hal/hal_emg.h](../../include/hal/hal_emg.h) | [src/hal/hal_emg.c](../../src/hal/hal_emg.c) | Phase 1 HAL (unchanged) |
-| [include/mock/mock_emg.h](../../include/mock/mock_emg.h) | [src/mock/mock_emg.c](../../src/mock/mock_emg.c) | Mock driver (timestamp fix, §6.4) |
+| [src/emg/emg_acquisition.h](../../src/emg/emg_acquisition.h) | [src/emg/emg_acquisition.c](../../src/emg/emg_acquisition.c) | HAL-based acquisition, validation, ring buffer |
+| [src/emg/emg_biquad.h](../../src/emg/emg_biquad.h) | [src/emg/emg_biquad.c](../../src/emg/emg_biquad.c) | RBJ biquad design + DF2T filtering |
+| [src/emg/emg_envelope.h](../../src/emg/emg_envelope.h) | [src/emg/emg_envelope.c](../../src/emg/emg_envelope.c) | Rectification, MAV/RMS window |
+| [src/emg/emg_quality.h](../../src/emg/emg_quality.h) | [src/emg/emg_quality.c](../../src/emg/emg_quality.c) | Signal-quality flags |
+| [src/emg/emg_pipeline.h](../../src/emg/emg_pipeline.h) | [src/emg/emg_pipeline.c](../../src/emg/emg_pipeline.c) | Per-channel processing pipeline |
+| [src/hal/hal_emg.h](../../src/hal/hal_emg.h) | [src/hal/hal_emg.c](../../src/hal/hal_emg.c) | Phase 1 HAL (unchanged) |
+| [src/mock/mock_emg.h](../../src/mock/mock_emg.h) | [src/mock/mock_emg.c](../../src/mock/mock_emg.c) | Mock driver (timestamp fix, §6.4) |
 
 ### 6.2 Public functions
 
@@ -267,14 +267,14 @@ The burst envelope (§5 of the demo output) rises from about 1.6 (rest) to about
 |---|---|
 | Software implementation | ✅ done (§6) |
 | Native software testing | ✅ done (tests, demos) |
-| Target compilation | ✅ `src/emg/*.c` compile as objects for ESP32-C6 and ESP32-CAM with `-Werror`. **No firmware linked or run** |
+| Target compilation | ✅ `src/emg/*.c` compile as objects for ESP32-C6 and ESP32-CAM with `-Werror`. The [complete firmware](../complete_hand/README.md) links; it has run only in an emulator |
 | Physical hardware testing | ⬜ not started, blocked by E-1 … E-10 |
 
 Steps, once the blockers are resolved:
 1. The electronics team answers E-1 … E-10 and runs the measurements in [CIRCUIT_DESIGN.md §2](CIRCUIT_DESIGN.md).
 2. Choose the mode (RAW / PRECONDITIONED), sampling rate, filter band (respecting the Nyquist rule), and whether a notch is needed. Record them in the configuration.
-3. Implement the ESP-IDF EMG driver (`hal_emg_interface_t`) as described in [HARDWARE_CONNECTIONS.md §4](HARDWARE_CONNECTIONS.md). The only application change is the driver registration.
-4. Build with ESP-IDF (`idf.py set-target esp32c6`, `idf.py build`) and flash (`idf.py -p <COMx> flash monitor`). The project is not set up yet (ADR-001).
+3. The driver is written: [esp32_adc.c](../../src/drivers/esp32_adc.c) (timer sampling into a queue, not ADC DMA). Compare it with the requirements in [HARDWARE_CONNECTIONS.md §4](HARDWARE_CONNECTIONS.md). The only application change is the driver registration.
+4. Enter the EMG pin in `hardware_config.h` and upload `main_controller` ([handover guide](../../docs/HANDOVER_GUIDE.md)).
 5. Diagnostics:
    - Log `emg_acq_stats_t` once per second. Gaps, overruns and early samples must stay at 0 at the target rate.
    - Measure the CPU time of `emg_pipeline_process()` per sample; the ESP32-C6 has **no FPU**.

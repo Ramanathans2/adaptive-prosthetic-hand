@@ -21,13 +21,13 @@ There are no external C libraries and no dynamic memory allocation. On the ESP32
 | Zig (`ziglang`) | 0.17.1 | native Windows C compiler | `python -m pip install ziglang==0.17.1` | yes |
 | Windows PowerShell | 5.1 | `tools/build_and_test.ps1` | built in | yes |
 | Arduino ESP32 core | 3.3.12 (GCC 14.2.0) | ESP32-C6 / ESP32-CAM object compilation | Arduino IDE Boards Manager | optional (SKIP if absent) |
-| ESP-IDF | proposed v6.1.1 (ADR-001) | future real EMG driver | Espressif installer | not yet needed |
+| ESP-IDF APIs | the version inside Arduino ESP32 core 3.3.12 (ADR-002) | real EMG driver | Arduino Boards Manager | only for the real board |
 
 ## 3. Exact build commands (as run by the script)
 
 ```powershell
 $F = @('-target','x86_64-windows-gnu','-std=c99','-O0','-Wall','-Wextra','-Wpedantic','-Werror',
-       '-fsanitize=undefined','-fsanitize-trap=undefined','-Iinclude','-Imodules\emg_processing\simulation')
+       '-fsanitize=undefined','-fsanitize-trap=undefined','-Isrc','-Imodules\emg_processing\simulation')
 $EMG = (Get-ChildItem src\emg\*.c).FullName + @('src\hal\hal_emg.c','src\mock\mock_emg.c','modules\emg_processing\simulation\emg_synth.c')
 New-Item -ItemType Directory -Force build\host | Out-Null
 

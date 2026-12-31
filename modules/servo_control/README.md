@@ -6,7 +6,7 @@ Moves the auxiliary MG90S servo to an angle, and refuses any angle or pulse outs
 
 | Written | Tested on PC | Compiles for ESP32 | Tested on real hardware |
 |:---:|:---:|:---:|:---:|
-| Interface and simulated driver | Yes | Yes | **Not yet** |
+| Interface, simulated driver and real driver | Yes | Yes | **Not yet** |
 
 ## 1. Circuit
 
@@ -36,8 +36,9 @@ Wire colours are the usual ones for this servo. Check yours before powering it.
 
 | Purpose | File |
 |---|---|
-| Interface | [hal_servo.h](../../include/hal/hal_servo.h), [hal_servo.c](../../src/hal/hal_servo.c) |
+| Interface | [hal_servo.h](../../src/hal/hal_servo.h), [hal_servo.c](../../src/hal/hal_servo.c) |
 | Simulated driver | [mock_servo.c](../../src/mock/mock_servo.c) |
+| Real driver | [esp32_motor.c](../../src/drivers/esp32_motor.c) |
 | PC demo | [servo_demo.c](examples/servo_demo.c) |
 | Hardware test | [diag_servo_sweep.ino](../../diagnostics/diag_servo_sweep/diag_servo_sweep.ino) |
 | PC tests | [test_c_hal_suite.c](../../tests/test_c_hal_suite.c) |
@@ -85,6 +86,8 @@ DEMO RESULT: OK
 
 *This is the designed behaviour. No hardware run has been recorded yet.*
 
-## 5. Not finished yet
+## 5. In the complete hand
 
-- Final signal pin and board (EQ-6), and pulse-to-angle calibration for the real servo.
+The complete hand moves the servo to a set angle for each grip.
+
+**Left for the hardware team:** Confirm the signal pin (EQ-6) and calibrate the pulse limits for the real servo. See the [handover guide](../../docs/HANDOVER_GUIDE.md).

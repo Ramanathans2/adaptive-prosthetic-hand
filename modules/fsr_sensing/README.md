@@ -6,7 +6,7 @@ Reads how hard each fingertip is pressed. Four force sensors (FSRs) go through t
 
 | Written | Tested on PC | Compiles for ESP32 | Tested on real hardware |
 |:---:|:---:|:---:|:---:|
-| Interface and simulated driver | Yes | Yes | **Not yet** |
+| Interface, simulated driver and real driver | Yes | Yes | **Not yet** |
 
 ## 1. Circuit
 
@@ -44,9 +44,10 @@ SDA and SCL need pull-up resistors to 3.3 V (about 4.7 kohm). Many ADS1115 modul
 
 | Purpose | File |
 |---|---|
-| Interface | [hal_ads1115.h](../../include/hal/hal_ads1115.h), [hal_ads1115.c](../../src/hal/hal_ads1115.c) |
+| Interface | [hal_ads1115.h](../../src/hal/hal_ads1115.h), [hal_ads1115.c](../../src/hal/hal_ads1115.c) |
 | Simulated driver | [mock_ads1115.c](../../src/mock/mock_ads1115.c) |
-| Interface | [hal_adc_direct.h](../../include/hal/hal_adc_direct.h), [hal_adc_direct.c](../../src/hal/hal_adc_direct.c) |
+| Real driver | [esp32_i2c.c](../../src/drivers/esp32_i2c.c), [esp32_adc.c](../../src/drivers/esp32_adc.c) |
+| Interface | [hal_adc_direct.h](../../src/hal/hal_adc_direct.h), [hal_adc_direct.c](../../src/hal/hal_adc_direct.c) |
 | Simulated driver | [mock_adc_direct.c](../../src/mock/mock_adc_direct.c) |
 | PC demo | [fsr_demo.c](examples/fsr_demo.c) |
 | Hardware test | [diag_fsr_5channel.ino](../../diagnostics/diag_fsr_5channel/diag_fsr_5channel.ino) |
@@ -107,7 +108,8 @@ DEMO RESULT: OK
 
 *This is the designed behaviour. No hardware run has been recorded yet.*
 
-## 5. Not finished yet
+## 5. In the complete hand
 
-- Conversion from voltage to force, contact detection and over-grip protection (MOD-05, MOD-06). The `contact` column in the demo is a simple comparison inside the demo.
-- **Range to review:** the default software setting for the ADS1115 is +/-2.048 V, but this divider can rise towards 3.3 V, so firm presses would be clipped. The hardware sketch uses +/-4.096 V. Change `ads1115.gain` in [system_config.c](../../src/config/system_config.c) before writing the real driver.
+Force conversion and contact detection are in [fsr_sensors.c](../../src/grip/fsr_sensors.c), and over-grip protection in [grip_force.c](../../src/grip/grip_force.c). The `contact` column in the demo above is a simple comparison inside the demo.
+
+**Left for the hardware team:** Confirm the pins and measure the no-load and known-weight voltages. The software assumes a straight line between them; a real FSR is curved, so readings between these points are approximate. See the [handover guide](../../docs/HANDOVER_GUIDE.md).

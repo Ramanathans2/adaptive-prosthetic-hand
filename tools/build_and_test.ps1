@@ -8,6 +8,7 @@
     2. Native Windows C build + run of tests/test_c_hal_suite.c        (required)
     3. Native C build + run of the motor_control module tests          (required)
     3b.Native C build + run of the emg_processing module tests         (required)
+    3c.Native C build + run of the complete hand software tests        (required)
     4. Native C build + run of the motor_control and emg_processing
        demos; stdout and CSV outputs compared with each module's
        expected_output/ files                                          (required)
@@ -30,7 +31,7 @@
   Skip step 5 (reported as SKIP).
 
 .PARAMETER Part
-  Run one independent part only: Tests (steps 2-3b), Demos (step 4), Cross (step 5)
+  Run one independent part only: Tests (steps 2-3c), Demos (step 4), Cross (step 5)
   or Checks (steps 6-7). The parts write to different files, so they can run at the
   same time in separate terminals. Default: All. A full check needs every part.
 
@@ -112,7 +113,7 @@ $HostDir = Join-Path $Root 'build\host'
 New-Item -ItemType Directory -Force $HostDir | Out-Null
 $NativeFlags = @('cc', '-target', 'x86_64-windows-gnu', '-std=c99', '-O0',
                  '-Wall', '-Wextra', '-Wpedantic', '-Werror',
-                 '-fsanitize=undefined', '-fsanitize-trap=undefined', '-Iinclude')
+                 '-fsanitize=undefined', '-fsanitize-trap=undefined', '-Isrc')
 $AllSrc   = @(Get-ChildItem -Path 'src' -Recurse -Filter '*.c' | Sort-Object FullName | ForEach-Object { $_.FullName })
 $MotorSrc = @('src\hal\hal_motor.c', 'src\mock\mock_motor.c')
 $EmgSrc   = @(Get-ChildItem -Path 'src\emg' -Filter '*.c' | Sort-Object Name | ForEach-Object { $_.FullName }) +
@@ -164,6 +165,15 @@ if ($ZigOk) {
         else { Add-Result 'run test_emg_processing' 'FAIL' ("exit {0}; {1}; {2}" -f $r.Code, $summary, (($r.Out | Where-Object { $_ -match 'FAIL' }) -join ' | ')) }
     }
 
+
+    Write-Host "== 3c. Complete hand software tests (native) ==" -ForegroundColor Cyan
+    $exe = Build-Native 'test_hand_software' (@('tests\test_hand_software.c') + $AllSrc)
+    if ($exe) {
+        $r = Invoke-Tool $exe @()
+        $summary = ($r.Out | Where-Object { $_ -match '^CHECKS:' }) -join ''
+        if ($r.Code -eq 0) { Add-Result 'run test_hand_software' 'PASS' $summary }
+        else { Add-Result 'run test_hand_software' 'FAIL' ("exit {0}; {1}; {2}" -f $r.Code, $summary, (($r.Out | Where-Object { $_ -match 'FAIL' }) -join ' | ')) }
+    }
     } # Tests
 
     if (Test-Part 'Demos') {
@@ -192,7 +202,9 @@ if ($ZigOk) {
         @{ Name = 'comm_demo';    ExpDir = 'modules\board_communication\expected_output'; Files = @();
            Src = @('modules\board_communication\examples\comm_demo.c') + $AllSrc },
         @{ Name = 'estop_demo';   ExpDir = 'modules\emergency_stop\expected_output';      Files = @();
-           Src = @('modules\emergency_stop\examples\estop_demo.c') + $AllSrc }
+           Src = @('modules\emergency_stop\examples\estop_demo.c') + $AllSrc },
+        @{ Name = 'hand_demo';    ExpDir = 'modules\complete_hand\expected_output';       Files = @();
+           Src = @('modules\complete_hand\examples\hand_demo.c') + $AllSrc }
     )
     foreach ($d in $demos) {
         New-Item -ItemType Directory -Force $d.ExpDir | Out-Null
@@ -261,7 +273,7 @@ foreach ($t in $targets) {
     foreach ($f in $AllSrc) {
         $obj = Join-Path $t.Dir (([IO.Path]::GetFileNameWithoutExtension($f)) + '.o')
         if (Test-Path $obj) { Remove-Item $obj -Force }
-        $c = Invoke-Tool $t.Gcc @('-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-Iinclude', '-c', $f, '-o', $obj)
+        $c = Invoke-Tool $t.Gcc @('-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-Isrc', '-c', $f, '-o', $obj)
         if ($c.Code -eq 0 -and (Test-Path $obj)) { $ok++ } else { $bad += [IO.Path]::GetFileName($f) }
     }
     if ($bad.Count -eq 0) { Add-Result "compile $($t.Name)" 'PASS' "$ok/$($AllSrc.Count) objects, 0 warnings (-Werror); objects only, no firmware image" }
@@ -288,7 +300,7 @@ if ($Py) {
 # ---------------------------------------------------------------------------
 Write-Host "== 7. Documentation checks ==" -ForegroundColor Cyan
 $docFiles = @(Get-ChildItem -Path 'modules', 'diagnostics' -Recurse -Filter '*.md') +
-            @(Get-Item 'README.md', 'docs\TEST_RESULTS.md') +
+            @(Get-Item 'README.md', 'docs\TEST_RESULTS.md', 'docs\HANDOVER_GUIDE.md') +
             @(Get-Item 'docs\modules\motor_interface.md', 'docs\modules\emg_interface.md', 'docs\ELECTRONICS_DECISION_SHEET.md') +
             @(Get-ChildItem -Path 'docs\decisions' -Filter '*.md' -ErrorAction SilentlyContinue)
 $broken = @(); $linkCount = 0
@@ -307,7 +319,7 @@ if ($broken.Count -eq 0) { Add-Result 'doc links' 'PASS' "$linkCount relative li
 else { Add-Result 'doc links' 'FAIL' ("broken: " + ($broken -join '; ')) }
 
 # Every API-style name used in the docs must exist in the real headers or sources.
-$codeFiles = @(Get-ChildItem -Path 'include', 'src' -Recurse -Include '*.h', '*.c') +
+$codeFiles = @(Get-ChildItem -Path 'src' -Recurse -Include '*.h', '*.c') +
              @(Get-ChildItem -Path 'modules' -Recurse -Include '*.h', '*.c')
 $api = ($codeFiles | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
 $apiPattern = '\b((?:hal|mock)_(?:motor|emg|ads1115|adc_direct|encoder|servo|camera|comm|safety)_[a-z0-9_]+|emg_(?:acq|biquad|window|quality|pipeline|synth|rectify)[a-z0-9_]*)\b'

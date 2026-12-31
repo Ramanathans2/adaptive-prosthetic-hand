@@ -6,7 +6,7 @@ Holds the emergency-stop state. Once triggered it stays latched until somebody r
 
 | Written | Tested on PC | Compiles for ESP32 | Tested on real hardware |
 |:---:|:---:|:---:|:---:|
-| Interface and simulated driver | Yes | Yes | **Not yet** |
+| Interface, simulated driver and real driver | Yes | Yes | **Not yet** |
 
 ## 1. Circuit
 
@@ -30,8 +30,9 @@ This is a **proposed** circuit for the electronics team to review. A normally cl
 
 | Purpose | File |
 |---|---|
-| Interface | [hal_safety.h](../../include/hal/hal_safety.h), [hal_safety.c](../../src/hal/hal_safety.c) |
+| Interface | [hal_safety.h](../../src/hal/hal_safety.h), [hal_safety.c](../../src/hal/hal_safety.c) |
 | Simulated driver | [mock_safety.c](../../src/mock/mock_safety.c) |
+| Real driver | [esp32_io.c](../../src/drivers/esp32_io.c) |
 | PC demo | [estop_demo.c](examples/estop_demo.c) |
 | Hardware test | [diag_emergency_stop.ino](../../diagnostics/diag_emergency_stop/diag_emergency_stop.ino) |
 | PC tests | [test_c_hal_suite.c](../../tests/test_c_hal_suite.c) |
@@ -82,6 +83,8 @@ DEMO RESULT: OK
 
 *This is the designed behaviour. No hardware run has been recorded yet.*
 
-## 5. Not finished yet
+## 5. In the complete hand
 
-- The safety supervisor that watches force, stall, battery and link faults and stops the motors by itself (MOD-14). In the demo, the demo program calls the motor stop.
+The [safety supervisor](../../src/safety/safety_supervisor.c) stops the motors by itself on too much force, a blocked finger, a lost force sensor or a low battery.
+
+**Left for the hardware team:** Confirm the pin and the switch, and prove that contact 2 really cuts the motor supply. See the [handover guide](../../docs/HANDOVER_GUIDE.md).

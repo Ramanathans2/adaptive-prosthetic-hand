@@ -6,7 +6,7 @@ Counts the pulses from the encoder on each finger motor, giving position (ticks)
 
 | Written | Tested on PC | Compiles for ESP32 | Tested on real hardware |
 |:---:|:---:|:---:|:---:|
-| Interface and simulated driver | Yes | Yes | **Not yet** |
+| Interface, simulated driver and real driver | Yes | Yes | **Not yet** |
 
 ## 1. Circuit
 
@@ -43,8 +43,9 @@ flowchart LR
 
 | Purpose | File |
 |---|---|
-| Interface | [hal_encoder.h](../../include/hal/hal_encoder.h), [hal_encoder.c](../../src/hal/hal_encoder.c) |
+| Interface | [hal_encoder.h](../../src/hal/hal_encoder.h), [hal_encoder.c](../../src/hal/hal_encoder.c) |
 | Simulated driver | [mock_encoder.c](../../src/mock/mock_encoder.c) |
+| Real driver | [esp32_io.c](../../src/drivers/esp32_io.c) |
 | PC demo | [encoder_demo.c](examples/encoder_demo.c) |
 | Hardware test | [diag_encoder_tracking.ino](../../diagnostics/diag_encoder_tracking/diag_encoder_tracking.ino) |
 | PC tests | [test_c_hal_suite.c](../../tests/test_c_hal_suite.c) |
@@ -94,6 +95,8 @@ DEMO RESULT: OK
 
 *This is the designed behaviour. No hardware run has been recorded yet.*
 
-## 5. Not finished yet
+## 5. In the complete hand
 
-- The control loop that uses this feedback (MOD-08, MOD-09). The main chip is believed to have only 4 hardware counters for 5 encoders, so a strategy must be chosen ([decision sheet D-1](../../docs/ELECTRONICS_DECISION_SHEET.md)).
+[finger_control.c](../../src/motion/finger_control.c) uses the encoders for closed-loop movement. The real driver counts with interrupts, so all five encoders work the same way.
+
+**Left for the hardware team:** Confirm the pins and the encoder voltage, measure `CONF_FINGER_TRAVEL_TICKS`, and check that no counts are lost at full speed. See the [handover guide](../../docs/HANDOVER_GUIDE.md).

@@ -2,7 +2,7 @@
  * @file    emg_acquisition.c
  * @module  EMG Processing (MOD-03): acquisition layer
  * @brief   HAL-based sample acquisition, validation and ring buffering.
- *          See include/emg/emg_acquisition.h for the contract.
+ *          See src/emg/emg_acquisition.h for the contract.
  *
  * Timing check per sample (period T = 1e6 / sampling_rate_hz microseconds,
  * tolerance tol, interval dt = t_now - t_prev):

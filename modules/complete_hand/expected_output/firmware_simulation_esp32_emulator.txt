@@ -1,0 +1,42 @@
+ADAPTIVE HAND - SIMULATION MODE (virtual hand, synthetic data, no pins used)
+Relax the muscle: calibrating. Commands: c o s r k h
+>> virtual bottle placed in the hand (camera: cylinder)
+CALIBRATING EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+CALIBRATING EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+CALIBRATING EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+HOMING      EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+READY       EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+READY       EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+>> muscle contracts -> close
+READY       EMG 155 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+CLOSING     EMG 215 mV ACTIVE | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+>> muscle relaxes (the hand must keep holding)
+HOLDING     EMG 253 mV ACTIVE | pos 558 521 534 547 521 | N 8.7 5.7 6.8 7.8 5.7 | sees cylinder 95%
+HOLDING     EMG 2 mV | pos 558 521 534 547 521 | N 8.7 5.7 6.8 7.8 5.7 | sees cylinder 95%
+HOLDING     EMG 2 mV | pos 558 521 534 547 521 | N 8.7 5.7 6.8 7.8 5.7 | sees cylinder 95%
+HOLDING     EMG 2 mV | pos 558 521 534 547 521 | N 8.7 5.7 6.8 7.8 5.7 | sees cylinder 95%
+>> muscle contracts -> open
+OPENING     EMG 218 mV ACTIVE | pos 558 521 534 547 521 | N 8.7 5.7 6.8 7.8 5.7 | sees cylinder 95%
+READY       EMG 276 mV ACTIVE | pos 15 9 15 10 9 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+READY       EMG 2 mV | pos 15 9 15 10 9 | N 0.0 0.0 0.0 0.0 0.0 | sees cylinder 95%
+>> virtual card placed in the hand (camera: card)
+READY       EMG 2 mV | pos 15 9 15 10 9 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+READY       EMG 2 mV | pos 15 9 15 10 9 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+>> muscle contracts -> pinch
+CLOSING     EMG 224 mV ACTIVE | pos 15 9 15 10 9 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+HOLDING     EMG 29 mV ACTIVE | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95%
+HOLDING     EMG 2 mV | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95%
+HOLDING     EMG 2 mV | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95%
+>> muscle contracts -> open
+OPENING     EMG 222 mV ACTIVE | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95%
+>> EMERGENCY STOP pressed
+FAULT       EMG 238 mV ACTIVE | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95% | FAULT: emergency stop
+FAULT       EMG 2 mV | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95% | FAULT: emergency stop
+FAULT       EMG 2 mV | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95% | FAULT: emergency stop
+>> operator resets the emergency stop
+HOMING      EMG 2 mV | pos 576 582 15 10 9 | N 2.9 3.4 0.0 0.0 0.0 | sees card 95%
+READY       EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+READY       EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+READY       EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+READY       EMG 2 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%
+READY       EMG 1 mV | pos 0 0 0 0 0 | N 0.0 0.0 0.0 0.0 0.0 | sees card 95%

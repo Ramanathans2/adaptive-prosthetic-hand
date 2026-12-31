@@ -25,7 +25,7 @@
 | **Role in the hand** | The actuator layer. Higher modules (EMG intent, grip control, closed-loop PID, safety) decide *what* each finger should do; this module turns that into driver commands |
 | **Inputs** | Per channel (0 Thumb, 1 Index, 2 Middle, 3 Ring, 4 Pinky): direction (`motor_direction_t`), duty cycle (`uint8_t` count), stop requests; one configuration per channel (`motor_channel_config_t`) |
 | **Outputs** | `hal_status_t` result for every call; per-channel `motor_status_t` (IDLE / RUNNING / STALL / FAULT). On hardware: IN1, IN2 and PWM signals to 3× L293D |
-| **Depends on** | `hal_common.h` (status codes); one registered driver: the **mock** today, a **real ESP32-C6 adapter** later (not yet written) |
+| **Depends on** | `hal_common.h` (status codes); one registered driver: the **mock** on a PC, or the **real ESP32 driver** [esp32_motor.c](../../src/drivers/esp32_motor.c) (compiled, not yet run on hardware) |
 | **Used by (future)** | Closed-loop PID (MOD-09), grip control (MOD-06), safety supervisor (MOD-14), integrated firmware (MOD-15) |
 | **Status** | Implemented and tested **in software with a mock driver**. Not yet run on hardware. See §11 |
 
@@ -118,11 +118,11 @@ No external C libraries. No configuration file is needed for the PC demos; the c
 
 | File | Role |
 |---|---|
-| [include/hal/hal_motor.h](../../include/hal/hal_motor.h) | Public API, types, driver vtable `hal_motor_interface_t` |
+| [src/hal/hal_motor.h](../../src/hal/hal_motor.h) | Public API, types, driver vtable `hal_motor_interface_t` |
 | [src/hal/hal_motor.c](../../src/hal/hal_motor.c) | HAL dispatcher: validation, per-channel state, duty ceiling, fallbacks |
-| [include/mock/mock_motor.h](../../include/mock/mock_motor.h) | Test-only controls for the mock |
+| [src/mock/mock_motor.h](../../src/mock/mock_motor.h) | Test-only controls for the mock |
 | [src/mock/mock_motor.c](../../src/mock/mock_motor.c) | Mock driver with a SYNTHETIC kinematic model |
-| [config/hardware_config_template.h](../../config/hardware_config_template.h) | `CONF_MOTOR_n_DIR_IN1_PIN` / `_IN2_PIN` / `_PWM_EN_PIN` (all `-1`, TODO) |
+| [examples/main_controller/hardware_config.h](../../examples/main_controller/hardware_config.h) | `CONF_MOTOR_n_DIR_IN1_PIN` / `_IN2_PIN` / `_PWM_EN_PIN` (all `-1`, TODO) |
 
 ### 6.2 Types
 
@@ -310,20 +310,20 @@ HAL dispatcher + mock driver, as described in §6.
 ### 9.2 Native software testing: ✅ done
 `tools/build_and_test.ps1` steps 2–4 (results in §11).
 
-### 9.3 Target compilation: ✅ objects only
-`src/hal/hal_motor.c` and `src/mock/mock_motor.c` compile for ESP32-C6 (RISC-V) and ESP32-CAM (Xtensa) with `-Werror` (script step 5). **No firmware image has been linked or flashed.**
+### 9.3 Target compilation: ✅ done
+`src/hal/hal_motor.c` and `src/mock/mock_motor.c` compile for ESP32-C6 (RISC-V) and ESP32-CAM (Xtensa) with `-Werror` (script step 5). The [complete firmware](../complete_hand/README.md) also links for both boards. **Nothing has been flashed to a real board.**
 
 ### 9.4 Physical hardware testing: ⬜ not started (blocked)
 Steps for when the blockers (§11 decisions, EQ items) are resolved:
 
 1. **Resolve hardware facts:** EQ-1 (pins), EQ-4 (pin scheme), EQ-5 (stall current → L293D go/no-go), EQ-7 (battery).
-2. **Fill the configuration:** copy `config/hardware_config_template.h` → `hardware_config.h` and set `CONF_MOTOR_0..4_DIR_IN1_PIN / _DIR_IN2_PIN / _PWM_EN_PIN`.
-3. **Write the real driver** (not yet existing) in native ESP-IDF, planned as `firmware/esp32c6/drivers/esp32c6_motor.c` ([ADR-001](../../docs/decisions/ADR-001-esp-idf-target-framework.md)). It implements `hal_motor_interface_t` with GPIO outputs for IN1/IN2 and an LEDC channel **or** MCPWM generator per EN (choice tied to D-1). Only one line of application code changes:
+2. **Fill the configuration:** in your copy of `hardware_config.h` ([handover guide](../../docs/HANDOVER_GUIDE.md)) set `CONF_MOTOR_0..4_DIR_IN1_PIN / _DIR_IN2_PIN / _PWM_EN_PIN`.
+3. **Driver:** already written, [esp32_motor.c](../../src/drivers/esp32_motor.c). It drives the L293D directly (GPIO + LEDC) or through a PCA9685. Only the registration differs from the mock:
    ```c
-   hal_motor_register_driver(esp32c6_motor_get_interface());   /* instead of mock_motor_get_interface() */
+   hal_motor_register_driver(esp32_motor_get_interface());   /* instead of mock_motor_get_interface() */
    ```
-4. **Build the target firmware** with ESP-IDF (`idf.py set-target esp32c6`, then `idf.py build`) in the planned `firmware/esp32c6/` project. Not set up yet.
-5. **Flash** with `idf.py -p <COMx> flash monitor`. Exact port and settings are recorded when the project is created.
+4. **Test the circuit alone** with [diag_motor_directional](../../diagnostics/diag_motor_directional/diag_motor_directional.ino).
+5. **Upload** `main_controller` with the Arduino IDE.
 6. **Pre-power checks** (HIG §2.1): measure the 5 V and motor rails under load; check common ground; check L293D orientation and VCC1/VCC2 polarity; tie the unused bridge's inputs to GND.
 7. **One channel at a time, on a current-limited bench supply, motor shaft free:**
 
@@ -382,7 +382,7 @@ Steps for when the blockers (§11 decisions, EQ items) are resolved:
 | ID | Decision | State | Record |
 |---|---|---|---|
 | D-1 | Final GPIO allocation and encoder interface strategy | **UNRESOLVED** (electronics) | [ELECTRONICS_DECISION_SHEET.md](../../docs/ELECTRONICS_DECISION_SHEET.md) |
-| D-2 | Target framework for real ESP32-C6 drivers | **DECIDED: native ESP-IDF** (proposed pin v6.1.1); driver not yet implemented | [ADR-001](../../docs/decisions/ADR-001-esp-idf-target-framework.md) |
+| D-2 | Target framework for real ESP32-C6 drivers | **DECIDED: native ESP-IDF APIs**, built with the Arduino core ([ADR-002](../../docs/decisions/ADR-002-arduino-library-packaging.md)); driver written, not run on hardware | [ADR-001](../../docs/decisions/ADR-001-esp-idf-target-framework.md) |
 | D-3 | PWM frequency for N20 + L293D: 20 kHz **provisional** until bench-verified | **UNRESOLVED** (electronics) | [ELECTRONICS_DECISION_SHEET.md](../../docs/ELECTRONICS_DECISION_SHEET.md) |
 | D-4 | L293D vs. alternative driver; needs motor rated voltage and stall current | **UNRESOLVED** (electronics) | [ELECTRONICS_DECISION_SHEET.md](../../docs/ELECTRONICS_DECISION_SHEET.md) |
 
@@ -401,5 +401,5 @@ Steps for when the blockers (§11 decisions, EQ items) are resolved:
 - [docs/HARDWARE_REFERENCE.md](../../docs/HARDWARE_REFERENCE.md): hardware inventory, EQ-1 … EQ-8
 - [docs/HARDWARE_INTEGRATION_GUIDE.md](../../docs/HARDWARE_INTEGRATION_GUIDE.md): bench procedures, L293D channel allocation
 - [docs/PHASE_1_VERIFICATION_AUDIT.md](../../docs/PHASE_1_VERIFICATION_AUDIT.md): duty-limit and direction-validation corrections
-- [config/hardware_config_template.h](../../config/hardware_config_template.h): pin macros
+- [examples/main_controller/hardware_config.h](../../examples/main_controller/hardware_config.h): pin macros
 - [docs/MODULE_DOCUMENTATION_TEMPLATE.md](../../docs/MODULE_DOCUMENTATION_TEMPLATE.md): the standard this page follows

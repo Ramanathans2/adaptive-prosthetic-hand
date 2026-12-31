@@ -26,8 +26,8 @@ hal_status_t system_config_get_default(system_config_t *out_config) {
     /* 3. ADS1115 4-Channel Configuration (A0–A3) */
     out_config->ads1115.i2c_address = 0x48; /* Default when ADDR pin connected to GND */
     out_config->ads1115.i2c_clock_speed = 400000;
-    out_config->ads1115.gain = ADS1115_FSR_2_048V;
-    out_config->ads1115.rate = ADS1115_DR_128_SPS;
+    out_config->ads1115.gain = ADS1115_FSR_4_096V; /* the 3.3 V divider would clip at 2.048 V */
+    out_config->ads1115.rate = ADS1115_DR_860_SPS; /* about 1.2 ms per conversion */
 
     /* 4. Direct ADC Configuration (5th FSR - Pinky) */
     out_config->direct_adc.resolution_bits = 12;
@@ -38,6 +38,7 @@ hal_status_t system_config_get_default(system_config_t *out_config) {
     for (int ch = 0; ch < FINGER_COUNT; ch++) {
         out_config->fsr_calibration[ch].min_voltage_mv = 50.0f;
         out_config->fsr_calibration[ch].max_voltage_mv = 3100.0f;
+        out_config->fsr_calibration[ch].rated_force_n = 30.0f; /* NOT measured: calibrate with weights */
         out_config->fsr_calibration[ch].contact_threshold_mv = 150.0f;
         out_config->fsr_calibration[ch].max_safe_force_n = 20.0f;
     }

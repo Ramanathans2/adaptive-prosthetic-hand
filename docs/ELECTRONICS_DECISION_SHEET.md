@@ -21,7 +21,7 @@ Background reading: [modules/motor_control/HARDWARE_CONNECTIONS.md](../modules/m
 | 1.4 | Motor pin scheme: **(a)** IN1+IN2+PWM-EN = 15 pins · **(b)** EN tied high, PWM on IN = 10 pins, no coast · **(c)** I2C PWM/GPIO expander | team decision | |
 | 1.5 | Encoder strategy: **(i)** 4 on PCNT + 1 on GPIO interrupts · **(ii)** encoder co-processor / expander · **(iii)** fewer encoded fingers | team decision | |
 | 1.6 | Is UART0 (GPIO16/17) kept for programming/logging? If yes, which pins carry the camera link? | team decision | |
-| 1.7 | Final pin table: every `CONF_*_PIN` in [config/hardware_config_template.h](../config/hardware_config_template.h) | after 1.1–1.6 | |
+| 1.7 | Final pin table: every `CONF_*_PIN` in [examples/main_controller/hardware_config.h](../examples/main_controller/hardware_config.h) | after 1.1–1.6 | |
 
 ---
 

@@ -2,11 +2,11 @@
 
 [Back to the main guide](../../README.md)
 
-Takes 96x96 grayscale pictures on the ESP32-CAM. These will later be the input for object recognition.
+Takes 96x96 grayscale pictures on the ESP32-CAM. They are the input for object recognition.
 
 | Written | Tested on PC | Compiles for ESP32 | Tested on real hardware |
 |:---:|:---:|:---:|:---:|
-| Interface and simulated driver | Yes | Yes | **Not yet** |
+| Interface, simulated driver and real driver | Yes | Yes | **Not yet** |
 
 ## 1. Circuit
 
@@ -37,8 +37,9 @@ The camera pins inside the board are fixed. The sketch uses the AI-Thinker map; 
 
 | Purpose | File |
 |---|---|
-| Interface | [hal_camera.h](../../include/hal/hal_camera.h), [hal_camera.c](../../src/hal/hal_camera.c) |
+| Interface | [hal_camera.h](../../src/hal/hal_camera.h), [hal_camera.c](../../src/hal/hal_camera.c) |
 | Simulated driver | [mock_camera.c](../../src/mock/mock_camera.c) |
+| Real driver | [esp32_camera.c](../../src/drivers/esp32_camera.c) |
 | PC demo | [camera_demo.c](examples/camera_demo.c) |
 | Hardware test | [diag_camera_capture.ino](../../diagnostics/diag_camera_capture/diag_camera_capture.ino) |
 | PC tests | [test_c_hal_suite.c](../../tests/test_c_hal_suite.c) |
@@ -93,6 +94,8 @@ DEMO RESULT: OK
 
 *This is the designed behaviour. No hardware run has been recorded yet.*
 
-## 5. Not finished yet
+## 5. In the complete hand
 
-- Object recognition with TinyML (MOD-12). No model has been trained and no image dataset exists in this repository.
+[Object recognition](../object_recognition/README.md) uses these pictures.
+
+**Left for the hardware team:** Check the picture from the real camera, then take training photos. See the [handover guide](../../docs/HANDOVER_GUIDE.md).

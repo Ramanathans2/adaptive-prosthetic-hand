@@ -71,9 +71,9 @@ To isolate algorithms from physical hardware and provide comprehensive testing s
 
 ### 2.1. NPG Lite EMG Acquisition Interface (`hal_emg_interface_t`)
 - **Full module documentation:** [modules/emg_processing/README.md](../modules/emg_processing/README.md).
-- **Driver vtable:** `init(const emg_config_t *)`, `read_sample(emg_sample_t *)`, `get_status(emg_status_t *)`, `set_mode(emg_mode_t)`, `deinit()`. Public wrappers are `hal_emg_*` in `include/hal/hal_emg.h`. The interface is **single-channel**.
-- **Processing layer (MOD-03):** `include/emg/`, `src/emg/` (acquisition with validation and ring buffer, biquad HP/notch/LP, MAV/RMS envelope, signal quality, RAW/PRECONDITIONED pipeline).
-- **Real Adapter (not yet written, ESP-IDF):** hardware-timed sampling into a driver queue; fills `raw_counts`, `voltage_mv`, `timestamp_us`, `status`.
+- **Driver vtable:** `init(const emg_config_t *)`, `read_sample(emg_sample_t *)`, `get_status(emg_status_t *)`, `set_mode(emg_mode_t)`, `deinit()`. Public wrappers are `hal_emg_*` in `src/hal/hal_emg.h`. The interface is **single-channel**.
+- **Processing layer (MOD-03):** `src/emg/` (acquisition with validation and ring buffer, biquad HP/notch/LP, MAV/RMS envelope, signal quality, RAW/PRECONDITIONED pipeline).
+- **Real Adapter (`src/drivers/esp32_adc.c`, not yet run on hardware):** timer sampling into a driver queue; fills `raw_counts`, `voltage_mv`, `timestamp_us`, `status`.
 - **Mock Adapter:** deterministic sinusoidal scenarios plus sample injection; timestamps follow the configured sampling rate.
 
 ### 2.2. ADS1115 Four-Channel Acquisition Interface (`hal_ads1115_interface_t`)
@@ -93,11 +93,11 @@ To isolate algorithms from physical hardware and provide comprehensive testing s
 
 ### 2.5. Five-Channel L293D Motor Interface (`hal_motor_interface_t`)
 - **Full module documentation:** [modules/motor_control/README.md](../modules/motor_control/README.md).
-- **Driver vtable:** `init(uint8_t channel, const motor_channel_config_t *)`, `set_direction(uint8_t channel, motor_direction_t)`, `set_pwm(uint8_t channel, uint8_t duty_cycle)`, `set_speed(...)`, `stop(uint8_t channel, bool active_brake)`, `stop_all(bool)`, `get_status(uint8_t channel, motor_status_t *)`, `deinit(uint8_t channel)`. Public wrappers are `hal_motor_*` in `include/hal/hal_motor.h`.
+- **Driver vtable:** `init(uint8_t channel, const motor_channel_config_t *)`, `set_direction(uint8_t channel, motor_direction_t)`, `set_pwm(uint8_t channel, uint8_t duty_cycle)`, `set_speed(...)`, `stop(uint8_t channel, bool active_brake)`, `stop_all(bool)`, `get_status(uint8_t channel, motor_status_t *)`, `deinit(uint8_t channel)`. Public wrappers are `hal_motor_*` in `src/hal/hal_motor.h`.
 - **Direction Modes:** `MOTOR_DIR_COAST`, `MOTOR_DIR_FORWARD` (IN1=1, IN2=0), `MOTOR_DIR_REVERSE` (IN1=0, IN2=1), `MOTOR_DIR_BRAKE` (IN1=1, IN2=1). Other values are rejected with `HAL_ERR_INVALID_ARG`.
 - **Duty limit:** the HAL rejects duty above `floor((2^bits - 1) * max_duty_percent / 100)` (242 at 8-bit / 95 %) with `HAL_ERR_OUT_OF_RANGE`.
 - **Driver Allocation:** 3x L293D ICs provide 6 channels; channel 6 is held disabled in hardware.
-- **Real Adapter (not yet written):** will drive GPIO direction pins and LEDC PWM channels.
+- **Real Adapter (`src/drivers/esp32_motor.c`, not yet run on hardware):** drives GPIO direction pins and LEDC PWM channels, or a PCA9685.
 - **Mock Adapter:** records commanded direction and duty and derives SYNTHETIC speed, current and stall status.
 
 ### 2.6. Five-Channel Encoder Interface (`hal_encoder_interface_t`)

@@ -1,20 +1,23 @@
 # Smart Adaptive Prosthetic Hand
 
-Embedded software for a five-finger prosthetic hand. Muscle signals (EMG) will tell the hand when to close, fingertip sensors will limit the grip, and a camera will recognise the object.
+Embedded software for a five-finger prosthetic hand. Muscle signals (EMG) tell the hand when to close, fingertip sensors limit the grip, and a camera recognises the object.
 
 This page is the guide: what to buy, how to wire it, what to install, what to run, and what result to expect.
+
+**Connecting the real hand?** Go straight to the [handover guide](docs/HANDOVER_GUIDE.md).
 
 ## Project status
 
 | | Status |
 |---|---|
-| Software checks on PC, with synthetic data | **864 of 864 pass (100 %)**, [see the terminal output](docs/TEST_RESULTS.md) |
-| Code compiled for ESP32-C6 and ESP32-CAM | Yes, no warnings |
-| Hardware test programs | 9 written, all compile |
+| Software | **Written**: control, drivers, object recognition, safety, simulation |
+| Software checks on PC, with synthetic data | **1018 of 1018 pass (100 %)**, [see the terminal output](docs/TEST_RESULTS.md) |
+| Complete firmware for ESP32-C6 and ESP32-CAM | Builds, no warnings in this code |
+| Firmware in an ESP32 emulator, simulation mode | Runs |
+| Object recognition | Trained on **drawn shapes only**, needs real photos |
 | Tested on real hardware | **Not yet** |
-| Complete hand firmware | **Not written yet**, see [what is left](#what-is-left-to-build) |
 
-The 100 % means every software check written so far passes on a PC. It does not mean that the finished hand works.
+The 100 % means every software check passes with synthetic data. It does not prove that the finished hand works; only hardware tests can.
 
 ## Find your part
 
@@ -30,8 +33,10 @@ Each part has its own folder with its circuit, code, libraries, test data and ou
 | 6 | Camera | [guide and circuit](modules/camera_capture/README.md) | [hal_camera.c](src/hal/hal_camera.c) | [camera_demo.c](modules/camera_capture/examples/camera_demo.c) | [output](modules/camera_capture/expected_output/camera_demo.txt) | [diag_camera_capture](diagnostics/diag_camera_capture/diag_camera_capture.ino) |
 | 7 | Link between boards | [guide and circuit](modules/board_communication/README.md) | [hal_comm.c](src/hal/hal_comm.c) | [comm_demo.c](modules/board_communication/examples/comm_demo.c) | [output](modules/board_communication/expected_output/comm_demo.txt) | [main](diagnostics/diag_interboard_comm_main/diag_interboard_comm_main.ino), [camera](diagnostics/diag_interboard_comm_cam/diag_interboard_comm_cam.ino) |
 | 8 | Emergency stop | [guide and circuit](modules/emergency_stop/README.md) | [hal_safety.c](src/hal/hal_safety.c) | [estop_demo.c](modules/emergency_stop/examples/estop_demo.c) | [output](modules/emergency_stop/expected_output/estop_demo.txt) | [diag_emergency_stop](diagnostics/diag_emergency_stop/diag_emergency_stop.ino) |
+| 9 | Object recognition | [guide](modules/object_recognition/README.md) | [tinyml_vision.c](src/vision/tinyml_vision.c) | [test_hand_software.c](tests/test_hand_software.c) | [results](docs/TEST_RESULTS.md) | [camera_node](examples/camera_node/camera_node.ino) |
+| 10 | **Complete hand** | [guide](modules/complete_hand/README.md) | [hand_app.c](src/app/hand_app.c) | [hand_demo.c](modules/complete_hand/examples/hand_demo.c) | [output](modules/complete_hand/expected_output/hand_demo.txt) | [main_controller](examples/main_controller/main_controller.ino) |
 
-File names tell you what a file is: `hal_*` is the interface, `mock_*` the simulated driver, `*_demo` a PC demo, `test_*` a PC test, and `diag_*` a hardware test.
+File names tell you what a file is: `hal_*` is the interface, `mock_*` the simulated driver, `esp32_*` the real driver, `*_demo` a PC demo, `test_*` a PC test, and `diag_*` a hardware test.
 
 ## Step 1: Components
 
@@ -49,6 +54,7 @@ File names tell you what a file is: `hal_*` is the interface, `mock_*` the simul
 | Buck converter | 2 | 5 V and 3.3 V rails |
 | 3S BMS, charger, fuse, main switch | 1 set | battery protection |
 | EMG electrodes | 6 + 1 reference | muscle signal |
+| PCA9685 PWM board | 1 | recommended addition, saves 15 pins, see [handover guide](docs/HANDOVER_GUIDE.md) |
 | Emergency switch, two normally closed contacts | 1 | proposed, see [emergency stop](modules/emergency_stop/README.md) |
 
 Ratings and open questions: [HARDWARE_REFERENCE.md](docs/HARDWARE_REFERENCE.md).
@@ -78,7 +84,7 @@ flowchart LR
 
 All GND points are connected together. Detailed wiring for each part is linked in the table above.
 
-**The GPIO numbers are not final.** The full hand needs about 27 to 33 signals, more than the main chip can comfortably provide, so the electronics team must first choose the pins and possibly an expander: [decision sheet](docs/ELECTRONICS_DECISION_SHEET.md). The hardware tests avoid this problem by testing one part at a time.
+**The GPIO numbers are not final.** The full hand needs about 33 signals, more than the main chip can comfortably provide. With a PCA9685 board it needs about 18, and the software supports both. The electronics team chooses the pins: [handover guide](docs/HANDOVER_GUIDE.md), [decision sheet](docs/ELECTRONICS_DECISION_SHEET.md).
 
 ## Step 3: Install the software
 
@@ -89,15 +95,16 @@ All GND points are connected together. Detailed wiring for each part is linked i
 | Python | 3.14.3 | <https://www.python.org/downloads/>, tick "Add to PATH" |
 | Zig C compiler | 0.17.1 | `python -m pip install ziglang==0.17.1` |
 
-**For the hardware tests:**
+**For the real boards:**
 
 | Install | Version used | How |
 |---|---|---|
 | Arduino IDE 2 | current | <https://www.arduino.cc/en/software> |
 | ESP32 board package | 3.3.12 | Boards Manager, "esp32 by Espressif Systems" |
+| This repository | | *Code > Download ZIP*, then *Sketch > Include Library > Add .ZIP Library* |
 | `Wire`, `esp_camera` | included | nothing to install |
 
-The C code itself uses only the standard C library.
+Only for retraining object recognition: `python -m pip install numpy pyserial`.
 
 ## Step 4: Run the tests on your PC
 
@@ -112,7 +119,16 @@ The last line should be `RESULT: PASS`. Without the ESP32 board package, the two
 
 To save time, run the parts in separate terminals by adding `-Part Tests`, `-Part Demos`, `-Part Cross` or `-Part Checks`.
 
-Example result, a simulated finger closing until it touches an object, stopping, then opening ([full file](modules/motor_control/expected_output/finger_close_open_sim.txt)):
+Example result, the complete virtual hand gripping a bottle ([full file](modules/complete_hand/expected_output/hand_demo.txt)):
+
+```text
+       >> muscle contracts -> close
+ 5.07  CLOSING        215.4    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N  [grip: cylinder]
+       >> muscle relaxes (the hand must keep holding)
+ 5.52  HOLDING        253.0   62%  8.7N   58%  5.7N   59%  6.8N   61%  7.8N   58%  5.7N
+```
+
+A simulated finger closing until it touches an object, stopping, then opening ([full file](modules/motor_control/expected_output/finger_close_open_sim.txt)):
 
 ```text
   0.3  close  RUNNING 153    72.00     129.6   106.5
@@ -125,39 +141,40 @@ EMG filtering on synthetic muscle data, drawn from the C program's output:
 
 ![Synthetic EMG before and after filtering](modules/emg_processing/images/emg_demo_filtering.svg)
 
-## Step 5: Test on the real hardware
+## Step 5: Use it on the real boards
 
-1. Measure the 5 V and 3.3 V rails before connecting any board.
-2. Follow [diagnostics/README.md](diagnostics/README.md), one circuit at a time, in the order given there.
-3. In each sketch, replace the `-1` pins with your confirmed pins, upload, and open the Serial Monitor at 115200 baud.
-4. Save the output. That will be the first real hardware evidence of this project.
+1. Upload the example `main_controller` as it is. It starts in **simulation mode** and needs no wiring.
+2. Test each circuit alone with the [hardware test sketches](diagnostics/README.md).
+3. Enter your pins in **one file**, `hardware_config.h`, and switch simulation off.
+4. Connect the parts one by one.
+
+All steps, measurements and error messages are in the [handover guide](docs/HANDOVER_GUIDE.md).
 
 **Safety:** use a current-limited supply for motors, use battery power only when electrodes are on a person, and do not let anyone wear the hand yet.
 
-## What is left to build
+## What is left to do
 
-- Real ESP32 drivers behind the `hal_*` interfaces
-- EMG calibration, activation detection and grip commands
-- Force conversion, contact detection and over-grip protection
-- Closed-loop motor control
-- Object recognition (TinyML) and its training images
-- Packet protocol between the boards
-- Automatic safety supervisor
-- The complete firmware that joins everything
+| Task | Who |
+|---|---|
+| Confirm pins, build and check the circuits | Electronics |
+| Run the hardware tests and record the results | Testing |
+| Measure force, finger travel, servo and EMG settings | Testing |
+| Take photos and retrain object recognition | Testing |
+| Build and adjust the mechanics | Mechanical |
 
-Details: [TASK_TRACKER.md](docs/TASK_TRACKER.md).
+Tuning on the real hand may still show software problems that no simulation can find.
 
 ## Folder map
 
 ```text
+examples/     the two programs to upload: main_controller (with hardware_config.h) and camera_node
 modules/      one folder per part: guide, circuit, demo, captured output
-diagnostics/  Arduino sketches for testing real hardware
-src/          C source code (hal, emg, config, and mock = simulated drivers)
-include/      header files
-config/       pin and hardware settings template
-tests/        PC tests (test_c_hal_suite.c tests the C code; the *.py files are models only)
-tools/        build_and_test.ps1 runs every check
-docs/         architecture, hardware reference, test results, decisions
+diagnostics/  Arduino sketches that test one circuit each
+src/          all C code: app, emg, grip, motion, vision, comm, safety, config,
+              hal (interfaces), drivers (real ESP32), mock and sim (simulated)
+tests/        PC tests in C (the *.py files are models only)
+tools/        build_and_test.ps1 runs every check; vision/ trains object recognition
+docs/         handover guide, test results, architecture, decisions
 ```
 
 More reading: [architecture](docs/ARCHITECTURE.md), [specification](docs/PROJECT_SPECIFICATION.md), [configuration](docs/CONFIGURATION_GUIDE.md), [hardware integration](docs/HARDWARE_INTEGRATION_GUIDE.md).

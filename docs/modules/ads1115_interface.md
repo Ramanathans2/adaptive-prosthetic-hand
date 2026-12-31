@@ -1,8 +1,8 @@
 # ADS1115 4-Channel I2C ADC Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem B)  
-**Header:** `include/hal/hal_ads1115.h`  
-**Mock Header:** `include/mock/mock_ads1115.h`  
+**Header:** `src/hal/hal_ads1115.h`  
+**Mock Header:** `src/mock/mock_ads1115.h`  
 
 ---
 

@@ -1,0 +1,36 @@
+COMPLETE HAND, SYNTHETIC RUN (position in % closed, force in newton)
+t[s]   state        EMG[mV]  thumb       index       middle      ring        pinky
+       >> virtual bottle placed in the hand (camera: cylinder)
+ 0.00  CALIBRATING      1.8   30%  0.0N   30%  0.0N   30%  0.0N   30%  0.0N   30%  0.0N
+ 2.00  CALIBRATING      1.8   30%  0.0N   30%  0.0N   30%  0.0N   30%  0.0N   30%  0.0N
+ 2.49  HOMING           1.7   30%  0.0N   30%  0.0N   30%  0.0N   30%  0.0N   30%  0.0N
+ 3.03  READY            1.5    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N
+ 4.00  READY            1.7    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N
+       >> muscle contracts -> close
+ 5.07  CLOSING        215.4    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N  [grip: cylinder]
+       >> muscle relaxes (the hand must keep holding)
+ 5.52  HOLDING        253.0   62%  8.7N   58%  5.7N   59%  6.8N   61%  7.8N   58%  5.7N
+ 6.00  HOLDING          1.6   62%  8.7N   58%  5.7N   59%  6.8N   61%  7.8N   58%  5.7N
+ 8.00  HOLDING          1.5   62%  8.7N   58%  5.7N   59%  6.8N   61%  7.8N   58%  5.7N
+       >> muscle contracts -> open
+ 9.07  OPENING        217.6   62%  8.7N   58%  5.7N   59%  6.8N   61%  7.8N   58%  5.7N
+ 9.50  READY          276.4    2%  0.0N    1%  0.0N    2%  0.0N    1%  0.0N    1%  0.0N
+10.00  READY            1.6    2%  0.0N    1%  0.0N    2%  0.0N    1%  0.0N    1%  0.0N
+       >> virtual card placed in the hand (camera: card)
+12.00  READY            1.7    2%  0.0N    1%  0.0N    2%  0.0N    1%  0.0N    1%  0.0N
+       >> muscle contracts -> pinch
+13.07  CLOSING        223.8    2%  0.0N    1%  0.0N    2%  0.0N    1%  0.0N    1%  0.0N  [grip: card]
+13.65  HOLDING         28.6   64%  2.9N   65%  3.4N    2%  0.0N    1%  0.0N    1%  0.0N
+14.00  HOLDING          1.8   64%  2.9N   65%  3.4N    2%  0.0N    1%  0.0N    1%  0.0N
+       >> muscle contracts -> open
+16.00  HOLDING         79.9   64%  2.9N   65%  3.4N    2%  0.0N    1%  0.0N    1%  0.0N
+16.07  OPENING        222.1   64%  2.9N   65%  3.4N    2%  0.0N    1%  0.0N    1%  0.0N
+       >> EMERGENCY STOP pressed
+16.08  FAULT          238.4   64%  2.9N   65%  3.4N    2%  0.0N    1%  0.0N    1%  0.0N  [emergency stop]
+18.00  FAULT            1.6   64%  2.9N   65%  3.4N    2%  0.0N    1%  0.0N    1%  0.0N  [emergency stop]
+       >> operator resets the emergency stop
+19.00  HOMING           1.5   64%  2.9N   65%  3.3N    2%  0.0N    1%  0.0N    1%  0.0N
+19.77  READY            1.7    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N
+20.00  READY            1.5    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N
+22.00  READY            1.6    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N    0%  0.0N
+DEMO RESULT: OK

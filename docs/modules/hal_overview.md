@@ -65,5 +65,5 @@ All HAL operations return a standardized `hal_status_t` enum:
 The HAL interfaces and mock implementations have been verified against both target cross-compilers:
 - `riscv32-esp-elf-gcc` (crosstool-NG esp-14.2.0, Target: NPG Lite ESP32-C6)
 - `xtensa-esp32-elf-gcc` (crosstool-NG esp-14.2.0, Target: ESP32-CAM)
-Build flags: `-std=c99 -Wall -Wextra -Iinclude -c`
+Build flags: `-std=c99 -Wall -Wextra -Isrc -c`
 Result: **Zero errors, zero warnings**.

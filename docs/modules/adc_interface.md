@@ -1,8 +1,8 @@
 # Direct On-Chip ADC Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem C)  
-**Header:** `include/hal/hal_adc_direct.h`  
-**Mock Header:** `include/mock/mock_adc_direct.h`  
+**Header:** `src/hal/hal_adc_direct.h`  
+**Mock Header:** `src/mock/mock_adc_direct.h`  
 
 ---
 

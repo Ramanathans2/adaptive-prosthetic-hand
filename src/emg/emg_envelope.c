@@ -2,7 +2,7 @@
  * @file    emg_envelope.c
  * @module  EMG Processing (MOD-03): rectification and amplitude envelope
  * @brief   O(1)-per-sample moving MAV/RMS with periodic exact resync.
- *          See include/emg/emg_envelope.h.
+ *          See src/emg/emg_envelope.h.
  */
 #include "emg/emg_envelope.h"
 #include <math.h>

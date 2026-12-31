@@ -76,7 +76,7 @@ The authoritative source is [tools/build_and_test.ps1](../../tools/build_and_tes
 ```powershell
 # Native flags used for every native build in the script
 $F = @('-target','x86_64-windows-gnu','-std=c99','-O0','-Wall','-Wextra','-Wpedantic','-Werror',
-       '-fsanitize=undefined','-fsanitize-trap=undefined','-Iinclude')
+       '-fsanitize=undefined','-fsanitize-trap=undefined','-Isrc')
 New-Item -ItemType Directory -Force build\host | Out-Null
 
 python -m ziglang cc @F modules\motor_control\tests\test_motor_control.c src\hal\hal_motor.c src\mock\mock_motor.c -o build\host\test_motor_control.exe

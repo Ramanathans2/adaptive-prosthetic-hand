@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | ACCEPTED (project owner, 2026-11-26). No driver is implemented yet. |
+| **Status** | ACCEPTED (project owner, 2026-11-26). Packaging and build path changed by [ADR-002](ADR-002-arduino-library-packaging.md); the drivers now exist in `src/drivers/`. |
 | **Scope** | Real (non-mock) adapters for the NPG Lite ESP32-C6 that implement the existing HAL interfaces. The motor driver comes first. |
 | **Related** | [modules/motor_control/README.md](../../modules/motor_control/README.md) §9, decision D-2 · [ELECTRONICS_DECISION_SHEET.md](../ELECTRONICS_DECISION_SHEET.md) |
 
@@ -63,7 +63,7 @@ flowchart TB
 *Figure 1: Planned layering. Only the adapter box includes ESP-IDF headers.*
 
 Rules:
-1. **`include/hal/*.h` and `src/hal/*.c` stay free of ESP-IDF types.** The HAL uses `stdint` types and `hal_status_t`. ESP-IDF's `esp_err_t` is converted inside the adapter (e.g. `ESP_OK → HAL_OK`, `ESP_ERR_INVALID_ARG → HAL_ERR_INVALID_ARG`, otherwise `HAL_ERR_IO`).
+1. **`src/hal/*.h` and `src/hal/*.c` stay free of ESP-IDF types.** The HAL uses `stdint` types and `hal_status_t`. ESP-IDF's `esp_err_t` is converted inside the adapter (e.g. `ESP_OK → HAL_OK`, `ESP_ERR_INVALID_ARG → HAL_ERR_INVALID_ARG`, otherwise `HAL_ERR_IO`).
 2. **Mocks stay host-native.** No ESP-IDF headers in `src/mock/`. `tools/build_and_test.ps1` keeps building them with Zig.
 3. **Adapters live outside `src/`**, in a separate ESP-IDF project (planned `firmware/esp32c6/`), so host builds never see ESP-IDF code.
 4. **Pins come only from `hardware_config.h`.** An adapter refuses to initialise (`HAL_ERR_NOT_INITIALIZED`) while any required pin is still `-1`.

@@ -16,7 +16,7 @@
  * Duty ceiling: max_raw = floor((2^bits - 1) * max_duty_percent / 100)
  *               e.g. 8-bit, 95 % -> 242 counts.
  * Hardware assumptions: 5 channels on 3x L293D (6th bridge unused). Pins come
- *   from config/hardware_config_template.h; all are TODO (EQ-1, EQ-4).
+ *   from examples/main_controller/hardware_config.h; all are TODO (EQ-1, EQ-4).
  * Usage: register_driver -> init(ch) for ch 0..4 -> set_speed / set_direction /
  *        set_pwm / stop / stop_all / get_status -> deinit(ch).
  * Docs:  modules/motor_control/README.md

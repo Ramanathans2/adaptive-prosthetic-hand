@@ -3,7 +3,7 @@
 Part of the [motor_control module](README.md).
 
 > **Status of everything on this page: CONCEPTUAL WIRING, NOT AN ELECTRICALLY VALIDATED CIRCUIT.**
-> Sources: [docs/HARDWARE_REFERENCE.md](../../docs/HARDWARE_REFERENCE.md) (HR), [docs/HARDWARE_INTEGRATION_GUIDE.md](../../docs/HARDWARE_INTEGRATION_GUIDE.md) (HIG), [config/hardware_config_template.h](../../config/hardware_config_template.h), and the TI L293D datasheet (SLRS008).
+> Sources: [docs/HARDWARE_REFERENCE.md](../../docs/HARDWARE_REFERENCE.md) (HR), [docs/HARDWARE_INTEGRATION_GUIDE.md](../../docs/HARDWARE_INTEGRATION_GUIDE.md) (HIG), [examples/main_controller/hardware_config.h](../../examples/main_controller/hardware_config.h), and the TI L293D datasheet (SLRS008).
 > The project report `Smart_Adaptive_Prosthetic_Hand_Complete_Project_Report.docx` cited by HR is **not in this repository**, so it could not be checked directly.
 
 Tags used below: **CONFIRMED** = stated as a requirement or fact in the repository's hardware documents (not electrically measured). **PROVISIONAL** = proposed in the repository documents, not yet decided. **TODO** = unknown, electronics team must supply.
@@ -64,7 +64,7 @@ Each N20 has **one 6-wire connector carrying two unrelated circuits**:
 | IN2 | ESP32-C6 → L293D `yA` | 3.3 V | direction bit 2 | `CONF_MOTOR_n_DIR_IN2_PIN` | **TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED** |
 | PWM/EN | ESP32-C6 → L293D `x,yEN` | 3.3 V | speed (PWM) and coast | `CONF_MOTOR_n_PWM_EN_PIN` | **TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED** |
 
-(`n` = 0…4. All 15 macros are currently `-1` in [config/hardware_config_template.h](../../config/hardware_config_template.h).)
+(`n` = 0…4. All 15 macros are currently `-1` in [examples/main_controller/hardware_config.h](../../examples/main_controller/hardware_config.h).)
 
 **Logic-level compatibility:** the L293D datasheet gives a minimum input-high voltage of 2.3 V with VCC1 = 5 V, so 3.3 V GPIO outputs should register as HIGH. *Datasheet value; confirm on the bench.*
 

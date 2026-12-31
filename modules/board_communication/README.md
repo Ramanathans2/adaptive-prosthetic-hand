@@ -6,7 +6,7 @@ Carries bytes between the main board (NPG Lite ESP32-C6) and the camera board (E
 
 | Written | Tested on PC | Compiles for ESP32 | Tested on real hardware |
 |:---:|:---:|:---:|:---:|
-| Interface and simulated driver | Yes | Yes | **Not yet** |
+| Interface, simulated driver and real driver | Yes | Yes | **Not yet** |
 
 ## 1. Circuit
 
@@ -41,8 +41,9 @@ TX always goes to the other board's RX, and both boards must share GND.
 
 | Purpose | File |
 |---|---|
-| Interface | [hal_comm.h](../../include/hal/hal_comm.h), [hal_comm.c](../../src/hal/hal_comm.c) |
+| Interface | [hal_comm.h](../../src/hal/hal_comm.h), [hal_comm.c](../../src/hal/hal_comm.c) |
 | Simulated driver | [mock_comm.c](../../src/mock/mock_comm.c) |
+| Real driver | [esp32_io.c](../../src/drivers/esp32_io.c) |
 | PC demo | [comm_demo.c](examples/comm_demo.c) |
 | Hardware test | [diag_interboard_comm_main.ino](../../diagnostics/diag_interboard_comm_main/diag_interboard_comm_main.ino) |
 | Hardware test | [diag_interboard_comm_cam.ino](../../diagnostics/diag_interboard_comm_cam/diag_interboard_comm_cam.ino) |
@@ -90,6 +91,8 @@ DEMO RESULT: OK
 
 *This is the designed behaviour. No hardware run has been recorded yet.*
 
-## 5. Not finished yet
+## 5. In the complete hand
 
-- The real packet protocol with framing, checksum and retry (MOD-13).
+The packet format with checksum is in [comm_protocol.c](../../src/comm/comm_protocol.c). Damaged packets are dropped; the camera repeats its result several times per second, so no retry is needed.
+
+**Left for the hardware team:** Confirm the RX pin, and run the link test on the real boards. The camera only sends, so the main board's TX is optional. See the [handover guide](../../docs/HANDOVER_GUIDE.md).

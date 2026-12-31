@@ -1,7 +1,7 @@
 # Project Continuation Handoff
 
 **Purpose:** let a future development session resume work without re-deriving context. Read this first, then the module READMEs.
-**Recorded:** 2026-11-26, at the EMG acquisition and signal-processing milestone.
+**Recorded:** 2026-12-31, at the software-complete milestone. For connecting the hardware, read [HANDOVER_GUIDE.md](HANDOVER_GUIDE.md) instead.
 
 ---
 
@@ -13,30 +13,23 @@
 | Repository | <https://github.com/Ramanathans2/adaptive-prosthetic-hand> |
 | Main branch | `main` (only published branch) |
 | Local-only branch | `backup-before-rewrite`: original pre-identity-rewrite history; keep it, never push it |
-| Current milestone | Phase 2, stage 1: EMG acquisition and digital signal-processing foundation (software only) |
+| Current milestone | Software written and tested with synthetic data; hardware connection, calibration and validation are with the rest of the team |
 
 ---
 
 ## B. Current architecture (implemented vs. planned)
 
 ```text
-Application coordination (FSM, grip logic) ............ NOT IMPLEMENTED (Phase 9)
-Core processing modules
-  EMG acquisition + DSP (src/emg/) ..................... IMPLEMENTED, host-tested
-  EMG calibration / activation / command mapping ........ NOT IMPLEMENTED (Phase 2, next)
-  FSR, grip, PID, servo logic, vision, protocol, safety .. NOT IMPLEMENTED
-Hardware Abstraction Layer (include/hal/, src/hal/) ...... IMPLEMENTED (9 interfaces, dispatchers)
-Mock hardware adapters (src/mock/) ...................... IMPLEMENTED (desktop, SYNTHETIC)
-Real ESP32-C6 / ESP32-CAM drivers (ESP-IDF) .............. NOT IMPLEMENTED (framework decided: ADR-001)
-Diagnostic sketches (diagnostics/diag_*/*.ino) ........... WRITTEN, compile; NOT RUN on hardware
-Configuration system (include/config/, src/config/,
-  config/hardware_config_template.h) ..................... IMPLEMENTED; all pins TODO
-Tests and verification
-  tests/test_c_hal_suite.c (native C) .................... IMPLEMENTED
-  modules/*/tests/*.c (native C) ......................... IMPLEMENTED (motor, EMG)
-  tests/*.py (behavioural MODELS, not C tests) ........... present, supplementary only
-  tools/build_and_test.ps1 (central entry point) ......... IMPLEMENTED
-Dynamic simulation (virtual hand physics) ................ NOT IMPLEMENTED (only kinematic mock stepping)
+examples/main_controller, camera_node .... firmware, starts in simulation; NOT RUN on hardware
+src/app/ ................................. hand state machine and grips
+src/emg/ grip/ motion/ vision/ comm/ safety/  processing and control, host-tested
+src/hal/ ................................. 9 interfaces
+src/drivers/ ............................. real ESP32 drivers; compile and link, NOT RUN on hardware
+src/mock/ src/sim/ ....................... simulated drivers and virtual hand
+tests/, modules/*/tests/ ................. native C tests, 1018 checks
+tests/*.py ............................... behavioural MODELS, not C tests
+tools/build_and_test.ps1 ................. runs everything
+diagnostics/ ............................. 9 bench sketches; NOT RUN on hardware
 ```
 
 Key documents: [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE_REFERENCE.md](HARDWARE_REFERENCE.md), [MODULE_DOCUMENTATION_TEMPLATE.md](MODULE_DOCUMENTATION_TEMPLATE.md), [decisions/ADR-001-esp-idf-target-framework.md](decisions/ADR-001-esp-idf-target-framework.md), [ELECTRONICS_DECISION_SHEET.md](ELECTRONICS_DECISION_SHEET.md).
@@ -55,7 +48,10 @@ Key documents: [ARCHITECTURE.md](ARCHITECTURE.md), [HARDWARE_REFERENCE.md](HARDW
 | Motor-control documentation and software-demonstration pilot | `390f8d5` | motor tests 124/124, 3 demos matching captured output |
 | **EMG acquisition and signal-processing foundation** (with audit fixes D-A … D-E and review corrections) | the commit that adds this file (see `git log`) | EMG tests 311/311 |
 
-Verification at this milestone (`powershell -ExecutionPolicy Bypass -File tools\build_and_test.ps1`):
+| User guide: per-part circuits, demos, bench sketches | `3d9fde2` | [TEST_RESULTS.md](TEST_RESULTS.md) |
+| **Complete software:** logic, vision, virtual hand, drivers, firmware, Arduino library | see `git log` | [TEST_RESULTS.md](TEST_RESULTS.md) |
+
+Verification at the EMG milestone; for current numbers see [TEST_RESULTS.md](TEST_RESULTS.md) (`powershell -ExecutionPolicy Bypass -File tools\build_and_test.ps1`):
 
 | Step | Result |
 |---|---|
@@ -70,13 +66,13 @@ Verification at this milestone (`powershell -ExecutionPolicy Bypass -File tools\
 | Documentation links | 154 resolve |
 | API names in docs | valid |
 
-**No firmware has been linked, flashed or run on a board. No hardware has been tested.**
+**Firmware now links for both boards and its simulation mode ran in an ESP32 emulator. Nothing has run on a real board. No hardware has been tested.**
 
 ---
 
 ## D. EMG implementation details (what actually exists)
 
-Code: `include/emg/`, `src/emg/`. Documentation: [modules/emg_processing/README.md](../modules/emg_processing/README.md).
+Code: `src/emg/`. Documentation: [modules/emg_processing/README.md](../modules/emg_processing/README.md).
 
 | Area | Implemented |
 |---|---|
@@ -106,7 +102,9 @@ Code: `include/emg/`, `src/emg/`. Documentation: [modules/emg_processing/README.
 Other limitations recorded in the module docs:
 - Float filters are unsuitable at very low f0/fs.
 - Motor mock speed and current values are synthetic.
-- There is no dynamic simulation model.
+- The virtual hand is a simple model, not calibrated against a real hand.
+- The vision model was trained on drawn shapes only.
+- Encoder interrupts, EMG timer jitter and control-loop time on the ESP32-C6 are unmeasured.
 
 ---
 
@@ -129,24 +127,10 @@ Marked in the code and docs as `TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED`. D
 
 ## G. Next development steps
 
-**Remaining Phase 2 work** (each needs its own approval):
-1. EMG calibration (baseline/noise; needs real or agreed synthetic reference data).
-2. Baseline tracking and activation detection.
-3. EMG-to-grip command mapping.
-4. Real ESP-IDF EMG acquisition driver (hardware-timed sampling, driver queue, 64-bit timestamps; must never replay samples).
-5. On-target timing and memory benchmarking (per-sample CPU cost; static allocation of `emg_pipeline_t`, about 1.6 KB on the C6).
-6. Hardware integration and validation by the electronics teammate.
-
-**Wider roadmap** (from [TASK_TRACKER.md](TASK_TRACKER.md)):
-- FSR acquisition and calibration (ADS1115 + direct ADC).
-- Grip thresholds and over-grip detection.
-- Motor encoders and closed-loop control.
-- Servo control.
-- Camera integration and TinyML.
-- Inter-board communication protocol.
-- Emergency stop and fault supervision.
-- Integrated firmware.
-- Final system verification.
+1. Hardware team: follow [HANDOVER_GUIDE.md](HANDOVER_GUIDE.md) and record results.
+2. Retrain object recognition with real photos.
+3. Measure on the real ESP32-C6: control-step time, EMG timing jitter, encoder counts at full speed.
+4. Tune finger control, grip forces and EMG thresholds; fix what the hardware tests reveal.
 
 ---
 
@@ -169,7 +153,5 @@ Marked in the code and docs as `TODO: ELECTRONICS TEAM CONFIRMATION REQUIRED`. D
 
 | Scope | Estimate | Includes / excludes |
 |---|---|---|
-| EMG acquisition/DSP foundation | about 98 % | Implementation, tests and docs done; excludes on-target benchmarking and the replay fix |
-| Phase 2 | about 40 % | Excludes calibration, activation detection, command mapping, real driver, hardware validation |
-| Overall software project | about 20 % | Phases 0–1 complete, Phase 2 partial, Phases 3–10 not started |
-| Physical hardware verification | 0 % | No firmware run, no hardware measured |
+| Software that can be written without hardware | complete | Excludes fixes and tuning that hardware tests will require |
+| Physical hardware verification | 0 % | No firmware run on a board, no hardware measured |

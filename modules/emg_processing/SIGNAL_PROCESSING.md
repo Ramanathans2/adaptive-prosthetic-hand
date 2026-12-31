@@ -1,7 +1,7 @@
 # EMG Processing: Signal-Processing Specification
 
 Part of the [emg_processing module](README.md). Background: [THEORY.md](THEORY.md).
-Every function named here is defined in `include/emg/` and `src/emg/`. The names are checked automatically against the code by `tools/build_and_test.ps1`.
+Every function named here is defined in `src/emg/` and `src/emg/`. The names are checked automatically against the code by `tools/build_and_test.ps1`.
 
 ---
 
@@ -23,11 +23,11 @@ flowchart LR
 
 | Stage | Source | Header |
 |---|---|---|
-| Acquisition, validation, buffering, indices, timestamps | [src/emg/emg_acquisition.c](../../src/emg/emg_acquisition.c) | [include/emg/emg_acquisition.h](../../include/emg/emg_acquisition.h) |
-| Biquad filters | [src/emg/emg_biquad.c](../../src/emg/emg_biquad.c) | [include/emg/emg_biquad.h](../../include/emg/emg_biquad.h) |
-| Rectification, MAV/RMS window | [src/emg/emg_envelope.c](../../src/emg/emg_envelope.c) | [include/emg/emg_envelope.h](../../include/emg/emg_envelope.h) |
-| Signal quality | [src/emg/emg_quality.c](../../src/emg/emg_quality.c) | [include/emg/emg_quality.h](../../include/emg/emg_quality.h) |
-| Pipeline | [src/emg/emg_pipeline.c](../../src/emg/emg_pipeline.c) | [include/emg/emg_pipeline.h](../../include/emg/emg_pipeline.h) |
+| Acquisition, validation, buffering, indices, timestamps | [src/emg/emg_acquisition.c](../../src/emg/emg_acquisition.c) | [src/emg/emg_acquisition.h](../../src/emg/emg_acquisition.h) |
+| Biquad filters | [src/emg/emg_biquad.c](../../src/emg/emg_biquad.c) | [src/emg/emg_biquad.h](../../src/emg/emg_biquad.h) |
+| Rectification, MAV/RMS window | [src/emg/emg_envelope.c](../../src/emg/emg_envelope.c) | [src/emg/emg_envelope.h](../../src/emg/emg_envelope.h) |
+| Signal quality | [src/emg/emg_quality.c](../../src/emg/emg_quality.c) | [src/emg/emg_quality.h](../../src/emg/emg_quality.h) |
+| Pipeline | [src/emg/emg_pipeline.c](../../src/emg/emg_pipeline.c) | [src/emg/emg_pipeline.h](../../src/emg/emg_pipeline.h) |
 
 All of it is portable C99 with **no dynamic memory**: buffers and instances are owned by the caller, and there is no hardware dependency. The only hardware contact is through `hal_emg_read_sample()`.
 

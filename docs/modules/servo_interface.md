@@ -1,8 +1,8 @@
 # MG90S Auxiliary Servo Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem F)  
-**Header:** `include/hal/hal_servo.h`  
-**Mock Header:** `include/mock/mock_servo.h`  
+**Header:** `src/hal/hal_servo.h`  
+**Mock Header:** `src/mock/mock_servo.h`  
 
 ---
 

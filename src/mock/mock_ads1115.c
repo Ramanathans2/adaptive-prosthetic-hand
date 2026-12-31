@@ -11,10 +11,18 @@ static float s_channel_mv[ADS1115_CHANNEL_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f};
 static ads1115_status_t s_status = ADS1115_STATUS_READY;
 static bool s_simulate_nack = false;
 static ads1115_config_t s_config;
+static bool s_configured = false;
+
+/* Full scale of the configured range; 2.048 V before init. */
+static float full_scale_mv(void) {
+    static const float MV[] = { 6144.0f, 4096.0f, 2048.0f, 1024.0f, 512.0f, 256.0f };
+    return s_configured && (unsigned)s_config.gain < 6u ? MV[s_config.gain] : 2048.0f;
+}
 
 static hal_status_t mock_ads1115_init_impl(const ads1115_config_t *config) {
     if (!config) return HAL_ERR_INVALID_ARG;
     memcpy(&s_config, config, sizeof(ads1115_config_t));
+    s_configured = true;
     s_status = ADS1115_STATUS_READY;
     return HAL_OK;
 }
@@ -67,16 +75,18 @@ const hal_ads1115_interface_t* mock_ads1115_get_interface(void) {
 
 hal_status_t mock_ads1115_set_channel_mv(uint8_t channel, float millivolts) {
     if (channel >= ADS1115_CHANNEL_COUNT) return HAL_ERR_INVALID_ARG;
+    float full = full_scale_mv();
+    if (millivolts > full) millivolts = full;   /* the real chip clips too */
+    if (millivolts < -full) millivolts = -full;
     s_channel_mv[channel] = millivolts;
-    /* Scale assuming 2.048V full-scale default range */
-    s_channel_raw[channel] = (int16_t)((millivolts / 2048.0f) * 32767.0f);
+    s_channel_raw[channel] = (int16_t)((millivolts / full) * 32767.0f);
     return HAL_OK;
 }
 
 hal_status_t mock_ads1115_set_channel_raw(uint8_t channel, int16_t raw_counts) {
     if (channel >= ADS1115_CHANNEL_COUNT) return HAL_ERR_INVALID_ARG;
     s_channel_raw[channel] = raw_counts;
-    s_channel_mv[channel] = ((float)raw_counts / 32767.0f) * 2048.0f;
+    s_channel_mv[channel] = ((float)raw_counts / 32767.0f) * full_scale_mv();
     return HAL_OK;
 }
 

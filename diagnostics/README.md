@@ -2,7 +2,7 @@
 
 [Back to the main guide](../README.md)
 
-One small Arduino program per part of the hand. Use them to prove the wiring one circuit at a time, before any complete firmware exists.
+One small Arduino program per part of the hand. Use them to prove the wiring one circuit at a time, before uploading the complete program.
 
 > **Status:** all 9 sketches compile without warnings (Arduino ESP32 core 3.3.12, arduino-cli 1.6.1, 2026-12-31). **None has been run on real hardware yet.**
 
@@ -40,8 +40,8 @@ That is all. `Wire` and `esp_camera` come with the board package, so there is no
 - **Motors:** use a current-limited bench supply. The L293D allows about 600 mA continuous, and a stalled N20 may draw more. The motor starts only after you send `g`; sending anything stops it.
 - **EMG electrodes on a person:** battery power only. For the Serial Monitor use a laptop unplugged from its charger.
 - **Never** put more than 3.3 V on an ESP32 pin.
-- Do not test on a person wearing the hand. The automatic safety supervisor does not exist yet.
+- Do not test on a person wearing the hand. These sketches do not contain the safety supervisor of the complete program.
 
 ## Why Arduino here?
 
-These are bench tests. The final drivers are planned in native ESP-IDF ([ADR-001](../docs/decisions/ADR-001-esp-idf-target-framework.md)) and are not written yet.
+These are small bench tests that are easy to read and change. When they pass, continue with the complete program in the [handover guide](../docs/HANDOVER_GUIDE.md). Its drivers use native ESP-IDF functions ([ADR-002](../docs/decisions/ADR-002-arduino-library-packaging.md)).

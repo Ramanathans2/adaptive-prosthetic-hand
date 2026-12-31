@@ -4,7 +4,7 @@ The motor documentation now lives in the self-contained module package:
 
 **→ [modules/motor_control/README.md](../../modules/motor_control/README.md)**
 
-Quick reference (checked against [include/hal/hal_motor.h](../../include/hal/hal_motor.h)):
+Quick reference (checked against [src/hal/hal_motor.h](../../src/hal/hal_motor.h)):
 
 - Channels `0..4` = Thumb, Index, Middle, Ring, Pinky (`HAL_MOTOR_CHANNEL_COUNT` = 5).
 - Directions: `MOTOR_DIR_COAST` (0), `MOTOR_DIR_FORWARD` (1), `MOTOR_DIR_REVERSE` (2), `MOTOR_DIR_BRAKE` (3). Any other value → `HAL_ERR_INVALID_ARG`.

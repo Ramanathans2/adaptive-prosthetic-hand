@@ -1,8 +1,8 @@
 # Safety & Fault Supervision Interface Specification
 
 **Module ID:** `MOD-01` (Subsystem I)  
-**Header:** `include/hal/hal_safety.h`  
-**Mock Header:** `include/mock/mock_safety.h`  
+**Header:** `src/hal/hal_safety.h`  
+**Mock Header:** `src/mock/mock_safety.h`  
 
 ---
 

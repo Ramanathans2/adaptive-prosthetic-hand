@@ -1,7 +1,7 @@
 /**
  * @file    emg_pipeline.c
  * @module  EMG Processing (MOD-03): processing pipeline
- * @brief   See include/emg/emg_pipeline.h.
+ * @brief   See src/emg/emg_pipeline.h.
  *
  * Missing / invalid samples: the sample is NOT fed to any filter (feeding a
  * substitute value would inject an artificial step). Filter state therefore

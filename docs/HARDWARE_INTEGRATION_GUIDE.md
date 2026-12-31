@@ -16,7 +16,7 @@ This manual provides the electronics team with bench-test instructions, diagnost
 - The electronics team is responsible for:
   1. Confirming PCB schematics, board revisions, and wiring polarity.
   2. Measuring buck converter voltages **under load** before connecting logic boards.
-  3. Filling out `hardware_config.h` from `config/hardware_config_template.h`.
+  3. Filling out `hardware_config.h` in their copy of the `main_controller` example ([HANDOVER_GUIDE.md](HANDOVER_GUIDE.md)).
   4. Flashing diagnostic firmware and executing physical bench validation.
   5. Recording physical test results. The software team does not claim physical validation.
 

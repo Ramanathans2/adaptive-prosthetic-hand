@@ -41,6 +41,7 @@ typedef struct {
 typedef struct {
     float min_voltage_mv;               /**< Voltage when unloaded */
     float max_voltage_mv;               /**< Voltage under maximum rated force */
+    float rated_force_n;                /**< Force that produces max_voltage_mv (calibrate!) */
     float contact_threshold_mv;         /**< Voltage threshold detecting object touch */
     float max_safe_force_n;             /**< Force threshold triggering over-grip limit */
 } fsr_calibration_record_t;

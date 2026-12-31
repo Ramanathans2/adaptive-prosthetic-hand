@@ -1,7 +1,7 @@
 /**
  * @file    emg_quality.c
  * @module  EMG Processing (MOD-03): signal-quality checks
- * @brief   See include/emg/emg_quality.h for what each flag can and cannot prove.
+ * @brief   See src/emg/emg_quality.h for what each flag can and cannot prove.
  */
 #include "emg/emg_quality.h"
 #include <math.h>

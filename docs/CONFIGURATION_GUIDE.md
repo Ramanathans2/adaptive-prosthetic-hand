@@ -2,9 +2,9 @@
 
 **Document Version:** 1.0.0  
 **Module ID:** `MOD-02`  
-**Header:** `include/config/system_config.h`  
+**Header:** `src/config/system_config.h`  
 **Source:** `src/config/system_config.c`  
-**Template:** `config/hardware_config_template.h`  
+**File to edit for real hardware:** `examples/main_controller/hardware_config.h`, see [HANDOVER_GUIDE.md](HANDOVER_GUIDE.md)  
 
 ---
 
@@ -38,7 +38,7 @@ typedef struct {
 ### 2.3. ADS1115 I2C Settings & Channel Mappings (4 FSRs)
 - `i2c_address`: Default `0x48` (valid range `0x48` to `0x4B`).
 - `i2c_clock_speed`: Default `400000` Hz (Fast Mode).
-- `gain`: `ADS1115_FSR_2_048V` ($\pm 2.048\text{V}$ range).
+- `gain`: `ADS1115_FSR_4_096V` ($\pm 4.096\text{V}$ range, because the force divider can rise towards 3.3 V).
 - Channels: A0=Thumb, A1=Index, A2=Middle, A3=Ring.
 
 ### 2.4. Direct ADC (5th FSR - Pinky)
